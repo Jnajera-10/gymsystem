@@ -128,21 +128,100 @@
                     </div>
                 </div>
 
-                {# ── Método de pago ── #}
-                <div class="col-md-6">
-                    <label class="form-label">Método de Pago</label>
-                    <select name="payment_method" class="form-select" required>
-                        <option value="" selected disabled>Selecciona un método</option>
-                        <option value="efectivo">Efectivo</option>
-                        <option value="nequi">Nequi</option>
-                        <option value="transferencia">Transferencia</option>
-                        <option value="datafono">Datáfono</option>
-                        <option value="tarjeta">Tarjeta</option>
-                    </select>
+                {# ── Método(s) de Pago (pago mixto, igual que Nuevo Pago) ── #}
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Método(s) de Pago *</label>
+                    <div id="payment_methods_container">
+                        {# Fila 1 — siempre visible #}
+                        <div class="row g-2 align-items-center mb-2 payment-method-row" id="method_row_1">
+                            <div class="col-md-4">
+                                <select name="method_1" class="form-select method-select" required>
+                                    <option value="" selected disabled>Selecciona un método</option>
+                                    <option value="efectivo">💵 Efectivo</option>
+                                    <option value="transferencia">🏦 Transferencia</option>
+                                    <option value="nequi">📱 Nequi</option>
+                                    <option value="daviplata">📱 Daviplata</option>
+                                    <option value="tarjeta">💳 Tarjeta</option>
+                                    <option value="datafono">🖥 Datáfono</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" name="amount_1" id="amount_1"
+                                           class="form-control method-amount"
+                                           placeholder="Monto" min="0" step="1" required
+                                           value="{{ preselect_membership.price|int if preselect_membership else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" class="btn btn-outline-success btn-sm" id="add_method_btn">
+                                    <i class="fas fa-plus me-1"></i>Otro método
+                                </button>
+                            </div>
+                        </div>
+                        {# Filas 2-4 — ocultas por defecto #}
+                        {% for i in range(2, 5) %}
+                        <div class="row g-2 align-items-center mb-2 payment-method-row" id="method_row_{{ i }}" style="display:none">
+                            <div class="col-md-4">
+                                <select name="method_{{ i }}" class="form-select method-select">
+                                    <option value="" selected disabled>Selecciona un método</option>
+                                    <option value="efectivo">💵 Efectivo</option>
+                                    <option value="transferencia">🏦 Transferencia</option>
+                                    <option value="nequi">📱 Nequi</option>
+                                    <option value="daviplata">📱 Daviplata</option>
+                                    <option value="tarjeta">💳 Tarjeta</option>
+                                    <option value="datafono">🖥 Datáfono</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" name="amount_{{ i }}" id="amount_{{ i }}"
+                                           class="form-control method-amount"
+                                           placeholder="Monto" min="0" step="1">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-method-btn"
+                                        data-row="{{ i }}">
+                                    <i class="fas fa-times me-1"></i>Quitar
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {# Resumen y diferencia #}
+                    <div class="d-flex align-items-center gap-3 mt-2" id="split_summary" style="display:none!important">
+                        <span class="small text-muted">Total métodos: <strong id="split_total">$0</strong></span>
+                        <span class="small" id="split_diff_label"></span>
+                    </div>
+                </div>
+
+                {# ── Efectivo: billete recibido y vuelto (solo si hay efectivo) ── #}
+                <div class="col-12" id="cash_section" style="display:none">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label">Efectivo recibido</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" name="cash_received" id="cash_received"
+                                       class="form-control" min="0" step="1000"
+                                       placeholder="Ej: 100000">
+                            </div>
+                            <div class="form-text">¿Cuánto entregó el cliente?</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="alert alert-warning mb-0 py-2 px-3" id="vuelto_preview" style="display:none">
+                                <i class="fas fa-coins me-1"></i>
+                                Vuelto: <strong id="vuelto_label">$0</strong>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {# ── Notas ── #}
-                <div class="col-md-6">
+                <div class="col-12">
                     <label class="form-label">Observaciones</label>
                     <input type="text" name="notes" class="form-control"
                            placeholder="Renovación — opcional">
@@ -211,7 +290,13 @@ function updateUI() {
     const price     = opt.dataset.price;
     const duration  = parseInt(opt.dataset.duration || '0');
 
-    if (price) amountInput.value = price;
+    if (price) {
+        amountInput.value = price;
+        if (visibleMethodCount() === 1) {
+            document.getElementById('amount_1').value = price;
+        }
+        updateSplitSummary();
+    }
 
     partnerSec.style.display = isCouple ? '' : 'none';
     partnerSel.required      = isCouple;
@@ -226,6 +311,151 @@ function updateUI() {
         endPreview.textContent = '—';
     }
 }
+
+// ── Pago mixto: agregar/quitar métodos ───────────────────────────
+const MAX_METHODS = 4;
+let methodCount = 1;
+
+function rowVisible(i) {
+    const row = document.getElementById('method_row_' + i);
+    return !!row && row.style.display !== 'none';
+}
+
+function visibleMethodCount() {
+    let n = 0;
+    for (let i = 1; i <= MAX_METHODS; i++) if (rowVisible(i)) n++;
+    return n;
+}
+
+document.getElementById('add_method_btn').addEventListener('click', function() {
+    if (methodCount >= MAX_METHODS) return;
+    methodCount++;
+    const row = document.getElementById('method_row_' + methodCount);
+    row.style.display = '';
+    // Los campos de filas visibles son obligatorios
+    row.querySelector('.method-select').required = true;
+    row.querySelector('.method-amount').required = true;
+    updateSplitSummary();
+});
+
+document.querySelectorAll('.remove-method-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        const r = parseInt(this.dataset.row);
+        const row = document.getElementById('method_row_' + r);
+        row.style.display = 'none';
+        row.querySelector('.method-select').required = false;
+        row.querySelector('.method-select').value = '';
+        row.querySelector('.method-amount').required = false;
+        document.getElementById('amount_' + r).value = '';
+        methodCount = 1;
+        for (let i = 2; i <= MAX_METHODS; i++) {
+            if (rowVisible(i)) methodCount = i;
+        }
+        // Si queda un solo método, su monto vuelve a ser el total
+        if (visibleMethodCount() === 1) {
+            document.getElementById('amount_1').value = amountInput.value;
+        }
+        updateSplitSummary();
+    });
+});
+
+// ── Efectivo: mostrar/ocultar sección y calcular vuelto ───────────
+function hasEfectivo() {
+    for (let i = 1; i <= MAX_METHODS; i++) {
+        if (rowVisible(i)) {
+            const sel = document.getElementById('method_row_' + i).querySelector('.method-select');
+            if (sel && sel.value === 'efectivo') return true;
+        }
+    }
+    return false;
+}
+
+const cashReceived  = document.getElementById('cash_received');
+const vueltoPreview = document.getElementById('vuelto_preview');
+const vueltoLabel   = document.getElementById('vuelto_label');
+
+function updateCashSection() {
+    const cashSection = document.getElementById('cash_section');
+    if (hasEfectivo()) {
+        cashSection.style.display = '';
+    } else {
+        cashSection.style.display = 'none';
+        cashReceived.value = '';
+        vueltoPreview.style.display = 'none';
+    }
+}
+
+function updateVuelto() {
+    if (!hasEfectivo()) { vueltoPreview.style.display = 'none'; return; }
+    let efectivoMonto = 0;
+    for (let i = 1; i <= MAX_METHODS; i++) {
+        if (rowVisible(i)) {
+            const sel = document.getElementById('method_row_' + i).querySelector('.method-select');
+            if (sel && sel.value === 'efectivo') {
+                efectivoMonto += parseFloat(document.getElementById('amount_' + i).value) || 0;
+            }
+        }
+    }
+    const recibido = parseFloat(cashReceived.value) || 0;
+    if (recibido > 0 && efectivoMonto > 0) {
+        const vuelto = recibido - efectivoMonto;
+        vueltoPreview.style.display = '';
+        if (vuelto >= 0) {
+            vueltoLabel.textContent = '$' + vuelto.toLocaleString('es-CO');
+            vueltoPreview.className = 'alert mb-0 py-2 px-3 ' + (vuelto === 0 ? 'alert-success' : 'alert-warning');
+        } else {
+            vueltoLabel.textContent = 'Monto insuficiente';
+            vueltoPreview.className = 'alert mb-0 py-2 px-3 alert-danger';
+        }
+    } else {
+        vueltoPreview.style.display = 'none';
+    }
+}
+
+// ── Resumen del pago mixto (suma vs. total) ───────────────────────
+function updateSplitSummary() {
+    const totalMonto = parseFloat(amountInput.value) || 0;
+    let splitTotal = 0;
+    for (let i = 1; i <= MAX_METHODS; i++) {
+        if (rowVisible(i)) splitTotal += parseFloat(document.getElementById('amount_' + i).value) || 0;
+    }
+
+    const summaryEl    = document.getElementById('split_summary');
+    const splitTotalEl = document.getElementById('split_total');
+    const splitDiffEl  = document.getElementById('split_diff_label');
+
+    if (visibleMethodCount() > 1 && totalMonto > 0) {
+        summaryEl.style.setProperty('display', 'flex', 'important');
+        splitTotalEl.textContent = '$' + splitTotal.toLocaleString('es-CO');
+        const diff = splitTotal - totalMonto;
+        if (Math.abs(diff) < 1) {
+            splitDiffEl.innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-1"></i>Exacto</span>';
+        } else if (diff > 0) {
+            splitDiffEl.innerHTML = '<span class="text-danger">Excede $' + diff.toLocaleString('es-CO') + '</span>';
+        } else {
+            splitDiffEl.innerHTML = '<span class="text-warning">Faltan $' + Math.abs(diff).toLocaleString('es-CO') + '</span>';
+        }
+    } else {
+        summaryEl.style.setProperty('display', 'none', 'important');
+    }
+    updateCashSection();
+    updateVuelto();
+}
+
+document.querySelectorAll('.method-select, .method-amount').forEach(function(el) {
+    el.addEventListener('change', updateSplitSummary);
+    el.addEventListener('input', updateSplitSummary);
+});
+
+cashReceived.addEventListener('input', updateVuelto);
+
+// Si solo hay un método, el monto total y el del método van siempre iguales
+amountInput.addEventListener('input', function() {
+    if (visibleMethodCount() === 1) {
+        document.getElementById('amount_1').value = amountInput.value;
+    }
+    updateSplitSummary();
+});
 
 membershipSel.addEventListener('change', updateUI);
 startInput.addEventListener('change', updateUI);
@@ -243,6 +473,19 @@ document.getElementById('renew_form').addEventListener('submit', function(e) {
     if (mtype === 'estudiantil' && !studentChk.checked) {
         e.preventDefault();
         alert('Debes confirmar que el cliente es bachiller.');
+        return;
+    }
+
+    // ── Validar que los montos de los métodos sumen el total ──────
+    const totalMonto = parseFloat(amountInput.value) || 0;
+    let splitTotal = 0;
+    for (let i = 1; i <= MAX_METHODS; i++) {
+        if (rowVisible(i)) splitTotal += parseFloat(document.getElementById('amount_' + i).value) || 0;
+    }
+    if (Math.abs(splitTotal - totalMonto) >= 1) {
+        e.preventDefault();
+        alert('Los montos de los métodos de pago ($' + splitTotal.toLocaleString('es-CO') +
+              ') no suman el total ($' + totalMonto.toLocaleString('es-CO') + '). Ajústalos antes de continuar.');
         return;
     }
 

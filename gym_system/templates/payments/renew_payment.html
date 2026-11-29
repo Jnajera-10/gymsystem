@@ -86,6 +86,47 @@
                     </div>
                 </div>
 
+                {# ── Plan Familiar: integrantes adicionales ── #}
+                <div class="col-12" id="familiar_section" style="display:none">
+                    <div class="card border-info">
+                        <div class="card-header fw-semibold bg-info bg-opacity-10">
+                            <i class="fas fa-users me-2 text-info"></i>Plan Familiar — Integrantes (mínimo 3, máximo 8)
+                            <span class="text-muted small fw-normal">· el titular cuenta como miembro 1</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-2" id="familiar_members">
+                                {% for i in range(2, 9) %}
+                                <div class="col-md-6 familiar-member-row" id="familiar_row_{{ i }}"
+                                     {% if i > 3 %}style="display:none"{% endif %}>
+                                    <label class="form-label small fw-semibold">Miembro {{ i }}
+                                        {% if i <= 3 %}<span class="text-danger">*</span>
+                                        {% else %}<span class="text-muted">(opcional)</span>{% endif %}
+                                    </label>
+                                    <select name="familiar_member_{{ i }}" id="familiar_member_{{ i }}"
+                                            class="form-select familiar-select">
+                                        <option value="">Selecciona cliente…</option>
+                                        {% for c in clients %}
+                                        <option value="{{ c.id }}">{{ c.full_name }} — {{ c.document_number }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="mt-2 d-flex gap-2">
+                                <button type="button" class="btn btn-outline-info btn-sm" id="add_familiar_btn">
+                                    <i class="fas fa-user-plus me-1"></i>Agregar miembro
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                        id="remove_familiar_btn" style="display:none">
+                                    <i class="fas fa-user-minus me-1"></i>Quitar último
+                                </button>
+                                <span class="text-muted small align-self-center" id="familiar_count_label">3 miembros</span>
+                            </div>
+                            <div class="form-text">El monto total = precio del plan × cantidad de integrantes.</div>
+                        </div>
+                    </div>
+                </div>
+
                 {# ── Fecha inicio (precargada con la fecha sugerida) ── #}
                 <div class="col-md-4">
                     <label class="form-label">Fecha de Inicio *</label>
@@ -266,6 +307,7 @@ const partnerSec    = document.getElementById('partner_section');
 const partnerSel    = document.getElementById('partner_client_id');
 const studentSec    = document.getElementById('student_section');
 const studentChk    = document.getElementById('is_student');
+const familiarSec   = document.getElementById('familiar_section');
 
 function addDays(dateStr, days) {
     const d = new Date(dateStr + 'T00:00:00');
@@ -278,9 +320,11 @@ function updateUI() {
     if (!opt || !opt.value) {
         partnerSec.style.display = 'none';
         studentSec.style.display = 'none';
+        familiarSec.style.display = 'none';
         endPreview.textContent   = '—';
         partnerSel.required = false;
         studentChk.required = false;
+        setFamiliarRequired(false);
         return;
     }
 
@@ -291,9 +335,10 @@ function updateUI() {
     const duration  = parseInt(opt.dataset.duration || '0');
 
     if (price) {
-        amountInput.value = price;
+        const total = (mtype === 'familiar') ? parseFloat(price) * familiarCount : price;
+        amountInput.value = total;
         if (visibleMethodCount() === 1) {
-            document.getElementById('amount_1').value = price;
+            document.getElementById('amount_1').value = total;
         }
         updateSplitSummary();
     }
@@ -304,6 +349,9 @@ function updateUI() {
     studentSec.style.display = isStudent ? '' : 'none';
     studentChk.required      = isStudent;
 
+    familiarSec.style.display = (mtype === 'familiar') ? '' : 'none';
+    setFamiliarRequired(mtype === 'familiar');
+
     if (duration > 0 && startInput.value) {
         endPreview.textContent = addDays(startInput.value, duration - 1);
         endPreview.className   = 'form-control bg-light fw-bold text-success';
@@ -311,6 +359,60 @@ function updateUI() {
         endPreview.textContent = '—';
     }
 }
+
+// ── Plan Familiar: integrantes ───────────────────────────────────
+const MIN_FAMILIAR = 3;
+const MAX_FAMILIAR = 8;
+let familiarCount = MIN_FAMILIAR;
+
+function setFamiliarRequired(on) {
+    for (let i = 2; i <= MAX_FAMILIAR; i++) {
+        const sel = document.getElementById('familiar_member_' + i);
+        sel.required = on && i <= familiarCount;
+    }
+}
+
+function isFamiliarSelected() {
+    const opt = membershipSel.options[membershipSel.selectedIndex];
+    return !!opt && (opt.dataset.type || '') === 'familiar';
+}
+
+// Monto total = precio por persona x cantidad de integrantes
+function updateFamiliarAmount() {
+    if (!isFamiliarSelected()) return;
+    const opt = membershipSel.options[membershipSel.selectedIndex];
+    const perPerson = parseFloat(opt.dataset.price) || 0;
+    amountInput.value = perPerson * familiarCount;
+    if (visibleMethodCount() === 1) {
+        document.getElementById('amount_1').value = amountInput.value;
+    }
+    updateSplitSummary();
+}
+
+function updateFamiliarUI() {
+    for (let i = 2; i <= MAX_FAMILIAR; i++) {
+        const row = document.getElementById('familiar_row_' + i);
+        row.style.display = i <= familiarCount ? '' : 'none';
+    }
+    document.getElementById('familiar_count_label').textContent = familiarCount + ' miembros';
+    document.getElementById('add_familiar_btn').disabled = familiarCount >= MAX_FAMILIAR;
+    document.getElementById('remove_familiar_btn').style.display = familiarCount > MIN_FAMILIAR ? '' : 'none';
+    setFamiliarRequired(isFamiliarSelected());
+    updateFamiliarAmount();
+}
+
+document.getElementById('add_familiar_btn').addEventListener('click', function() {
+    if (familiarCount >= MAX_FAMILIAR) return;
+    familiarCount++;
+    updateFamiliarUI();
+});
+
+document.getElementById('remove_familiar_btn').addEventListener('click', function() {
+    if (familiarCount <= MIN_FAMILIAR) return;
+    document.getElementById('familiar_member_' + familiarCount).value = '';
+    familiarCount--;
+    updateFamiliarUI();
+});
 
 // ── Pago mixto: agregar/quitar métodos ───────────────────────────
 const MAX_METHODS = 4;
@@ -474,6 +576,29 @@ document.getElementById('renew_form').addEventListener('submit', function(e) {
         e.preventDefault();
         alert('Debes confirmar que el cliente es bachiller.');
         return;
+    }
+
+    if (mtype === 'familiar') {
+        const ids = [document.getElementById('client_id').value];
+        for (let i = 2; i <= familiarCount; i++) {
+            const val = document.getElementById('familiar_member_' + i).value;
+            if (!val) {
+                e.preventDefault();
+                alert('Completa todos los integrantes del Plan Familiar.');
+                return;
+            }
+            if (ids.includes(val)) {
+                e.preventDefault();
+                alert('No puedes agregar el mismo cliente dos veces en el Plan Familiar.');
+                return;
+            }
+            ids.push(val);
+        }
+        if (ids.length < MIN_FAMILIAR) {
+            e.preventDefault();
+            alert('El Plan Familiar requiere mínimo ' + MIN_FAMILIAR + ' integrantes.');
+            return;
+        }
     }
 
     // ── Validar que los montos de los métodos sumen el total ──────

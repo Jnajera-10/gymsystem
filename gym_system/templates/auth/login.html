@@ -364,6 +364,8 @@
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/halloween.css') }}">
     <script src="{{ url_for('static', filename='js/halloween.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navidad.css') }}">
+    <script src="{{ url_for('static', filename='js/navidad.js') }}"></script>
 </head>
 <body>
     <!-- Franja de seguridad top -->
@@ -394,6 +396,7 @@
             <div class="card-header-custom">
                 <div class="gym-logo-wrap">
                     {% include 'layouts/_hw_hat.html' %}
+                    {% include 'layouts/_xm_hat.html' %}
                     <img src="{{ url_for('static', filename='img/logo.jpg') }}"
                          alt="Body-Fit"
                          onerror="this.parentElement.innerHTML='<i class=\'fas fa-dumbbell\' style=\'font-size:2rem;color:#ff5a2b\'></i>'">

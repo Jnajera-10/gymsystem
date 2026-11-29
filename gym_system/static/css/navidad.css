@@ -1,0 +1,308 @@
+/* ══════════════════════════════════════════════════════════════════
+   🎄 TEMA NAVIDAD — Body-Fit
+   Todo está limitado a  html.xm  (la clase la pone navidad.js).
+   Si se quita la clase, el sistema vuelve a verse exactamente igual.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Capas de decoración (nunca bloquean clics) ─────────────────── */
+#xm-decor, #xm-top {
+    pointer-events: none;
+    z-index: 999;           /* sobre el contenido, bajo dropdowns y modales */
+}
+#xm-decor { position: fixed; inset: 0; overflow: hidden; }
+#xm-top   { position: absolute; top: 0; left: 0; right: 0; height: 0; }
+
+/* ── Paleta ─────────────────────────────────────────────────────── */
+html.xm {
+    --xm-red:    #c62828;
+    --xm-red2:   #8f1414;
+    --xm-green:  #1e6b3a;
+    --xm-green2: #2e8b57;
+    --xm-dgreen: #0b3d22;
+    --xm-night:  #08190f;
+    --xm-gold:   #f5c542;
+}
+
+/* ── Fondo general (muy suave para no cansar la vista) ──────────── */
+html.xm body {
+    background: linear-gradient(180deg, #f1f8f3 0%, #fff3f1 100%) fixed;
+}
+
+/* ── Navbar ─────────────────────────────────────────────────────── */
+html.xm .navbar.bg-dark {
+    background: linear-gradient(90deg, var(--xm-dgreen) 0%, #6f1111 50%, var(--xm-dgreen) 100%) !important;
+    border-bottom: 3px solid var(--xm-gold);
+    box-shadow: 0 3px 16px rgba(245, 197, 66, .40);
+}
+html.xm .navbar-brand span { color: #ffe08a; text-shadow: 0 0 10px rgba(245, 197, 66, .6); }
+
+/* Botón 🎄 para activar/desactivar */
+#xmToggle { line-height: 1; padding: .22rem .5rem; font-size: 1.05rem; }
+html:not(.xm) #xmToggle { filter: grayscale(1); opacity: .6; }
+html.xm #xmToggle { animation: xm-glow 2.4s ease-in-out infinite; }
+
+/* ── Sidebar ────────────────────────────────────────────────────── */
+html.xm .sidebar.bg-dark {
+    background: linear-gradient(180deg, #0f3322 0%, var(--xm-night) 100%) !important;
+    border-right: 2px solid rgba(245, 197, 66, .35);
+}
+html.xm .sidebar .nav-link:hover,
+html.xm .sidebar .nav-link.active {
+    background: rgba(198, 40, 40, .32);
+    box-shadow: inset 3px 0 0 var(--xm-gold);
+}
+html.xm .sidebar .text-warning { color: #ffd566 !important; }
+
+/* ── Títulos, tarjetas, botones, tablas ─────────────────────────── */
+html.xm main h4 { color: #14502d; }
+html.xm main h4 > i { color: var(--xm-red); }
+
+html.xm .card { border-top: 3px solid var(--xm-red); }
+html.xm .card.border-danger,
+html.xm .card.border-warning,
+html.xm .card.border-success,
+html.xm .card.border-primary { border-top-width: 3px; }
+
+html.xm .btn-primary {
+    --bs-btn-bg: var(--xm-green);          --bs-btn-border-color: var(--xm-green);
+    --bs-btn-hover-bg: #175a30;            --bs-btn-hover-border-color: #175a30;
+    --bs-btn-active-bg: #124a27;           --bs-btn-active-border-color: #124a27;
+    --bs-btn-disabled-bg: var(--xm-green); --bs-btn-disabled-border-color: var(--xm-green);
+}
+html.xm .btn-outline-primary {
+    --bs-btn-color: var(--xm-green);       --bs-btn-border-color: var(--xm-green);
+    --bs-btn-hover-bg: var(--xm-green);    --bs-btn-hover-border-color: var(--xm-green);
+    --bs-btn-active-bg: var(--xm-green);   --bs-btn-active-border-color: var(--xm-green);
+}
+html.xm .table-dark { --bs-table-bg: #123b27; --bs-table-border-color: #1d5236; }
+html.xm .form-control:focus,
+html.xm .form-select:focus {
+    border-color: var(--xm-green2);
+    box-shadow: 0 0 0 .2rem rgba(46, 139, 87, .25);
+}
+
+/* ── Footer ─────────────────────────────────────────────────────── */
+html.xm footer.bg-dark {
+    background: linear-gradient(90deg, var(--xm-dgreen), #6f1111, var(--xm-dgreen)) !important;
+    border-top: 3px solid var(--xm-gold);
+}
+html.xm footer.bg-dark::before {
+    content: "🎄  ¡Feliz Navidad y próspero 2027!  🎄";
+    display: block;
+    color: #ffe08a;
+    font-weight: 600;
+    letter-spacing: .06em;
+}
+
+/* ══════════════ GUIRNALDA DE LUCES (bajo el navbar) ══════════════ */
+.xm-lights { position: absolute; left: 0; width: 100%; overflow: hidden; line-height: 0; }
+.xm-lights-svg { display: block; }
+.xm-b { animation: xm-blink 3s ease-in-out infinite; filter: drop-shadow(0 0 4px currentColor); }
+.xm-b.c0 { color: #ff3b3b; }
+.xm-b.c1 { color: #ffd23f; }
+.xm-b.c2 { color: #3ddc84; }
+.xm-b.c3 { color: #4aa8ff; }
+
+/* ══════════════ NIEVE ══════════════ */
+.xm-flake {
+    position: absolute;
+    left: var(--x); top: -20px;
+    width: var(--s); height: var(--s);
+    border-radius: 50%;
+    background: #fff;
+    /* borde azulado suave para que se vea también sobre fondos claros */
+    box-shadow: 0 0 0 1px rgba(110, 165, 220, .55), 0 0 5px rgba(150, 200, 255, .8);
+    opacity: 0;
+    animation: xm-fall var(--d) linear var(--delay) infinite;
+}
+.xm-flake.g {
+    width: auto; height: auto;
+    background: none; box-shadow: none; border-radius: 0;
+    font-size: var(--s); line-height: 1;
+    color: #8cc3f0;
+    text-shadow: 0 0 4px rgba(255, 255, 255, .9), 0 0 6px rgba(110, 165, 220, .7);
+}
+
+/* ══════════════ TRINEO DE PAPÁ NOEL ══════════════ */
+.xm-sleigh {
+    position: absolute;
+    left: 0;
+    animation: xm-fly 44s linear infinite;
+    animation-delay: -12s;                       /* ya en vuelo al cargar */
+}
+.xm-sleigh-in { animation: xm-bob 3.6s ease-in-out infinite; }
+.xm-sleigh svg {
+    display: block;
+    filter: drop-shadow(0 0 5px rgba(245, 197, 66, .65));
+}
+
+/* ══════════════ MUÑECO DE NIEVE ══════════════ */
+.xm-snowman {
+    position: absolute;
+    right: 18px; bottom: 14px;
+    width: 54px;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35));
+    transform-origin: 50% 100%;
+    animation: xm-sway 4.5s ease-in-out infinite;
+}
+.xm-snowman svg { display: block; width: 100%; }
+
+/* ══════════════ LUNA, ESTRELLAS Y COLINAS (login / bienvenida) ══════════════ */
+.xm-moon {
+    position: absolute;
+    top: 6vh; right: 8vw;
+    width: 92px; height: 92px; border-radius: 50%;
+    background:
+        radial-gradient(circle at 32% 30%, rgba(170,185,200,.5) 0 9%, transparent 10%),
+        radial-gradient(circle at 62% 58%, rgba(170,185,200,.4) 0 12%, transparent 13%),
+        radial-gradient(circle at 35% 30%, #ffffff, #dff0ff 70%);
+    box-shadow: 0 0 50px 14px rgba(190, 225, 255, .35);
+    animation: xm-glow 5s ease-in-out infinite;
+}
+.xm-star {
+    position: absolute;
+    width: var(--s); height: var(--s);
+    border-radius: 50%;
+    background: #fff6cf;
+    box-shadow: 0 0 6px 1px rgba(255, 240, 180, .9);
+    animation: xm-twinkle 3.6s ease-in-out infinite;
+}
+.xm-hills {
+    position: absolute; left: -5vw; right: -5vw; bottom: -6vh;
+    height: 17vh;
+    background:
+        radial-gradient(ellipse 38% 100% at 22% 100%, #f4faff 0 60%, transparent 61%),
+        radial-gradient(ellipse 46% 80%  at 68% 100%, #e6f1fb 0 60%, transparent 61%),
+        radial-gradient(ellipse 30% 70%  at 98% 100%, #f4faff 0 60%, transparent 61%);
+    filter: drop-shadow(0 -4px 14px rgba(190, 225, 255, .35));
+}
+
+/* ══════════════ LOGIN ══════════════ */
+/* Franja superior tipo bastón de caramelo */
+html.xm .top-stripe {
+    background: repeating-linear-gradient(
+        -45deg,
+        #d62d2d 0px, #d62d2d 14px,
+        #ffffff 14px, #ffffff 28px
+    ) !important;
+}
+html.xm .bg-floor {
+    background:
+        radial-gradient(ellipse 60% 45% at 50% 0%, rgba(198, 40, 40, .25) 0%, transparent 60%),
+        radial-gradient(ellipse 80% 60% at 50% 100%, rgba(30, 107, 58, .40) 0%, transparent 70%),
+        linear-gradient(180deg, #050d1a 0%, #0a1d2c 55%, #0b2a22 100%) !important;
+}
+html.xm .login-card { box-shadow: 0 0 46px rgba(245, 197, 66, .25), 0 10px 40px rgba(0, 0, 0, .6) !important; }
+
+/* Letrero con luz cálida: BODY-FIT brilla dorado/rojo */
+html.xm .brand-title {
+    color: #fff3d6;
+    text-shadow:
+        0 0 3px  #fff6e0,
+        0 0 9px  #ffd27a,
+        0 0 20px #ff5a4a,
+        0 0 40px #d62d2d,
+        0 0 72px rgba(214, 45, 45, .6);
+    animation: xm-title 5s ease-in-out infinite;
+}
+html.xm .brand-subtitle { color: rgba(255, 224, 150, .6); }
+
+/* Logo con detalle de temporada: gorro de Papá Noel + brillo dorado */
+.xm-hat { display: none; }
+html.xm .hw-hat { display: none !important; }   /* el sombrero de bruja de Halloween no va en Navidad */
+html.xm .hw-logo, html.xm .gym-logo-wrap { position: relative; }
+html.xm .hw-logo { display: inline-block; }
+html.xm .xm-hat {
+    display: block;
+    position: absolute;
+    width: 54px;
+    top: -26px; right: -16px;
+    transform: rotate(14deg);
+    transform-origin: 50% 90%;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
+    pointer-events: none;
+    z-index: 2;
+}
+html.xm .hw-logo img {
+    border-color: var(--xm-red) !important;
+    animation: xm-logo-glow 3.2s ease-in-out infinite;
+}
+html.xm .gym-logo-wrap {
+    border-color: rgba(245, 197, 66, .8);
+    animation: xm-logo-glow 3.2s ease-in-out infinite;
+}
+
+/* ══════════════ DASHBOARD: brillo al pasar el mouse ══════════════ */
+html.xm .hw-dashboard .card {
+    transition: box-shadow .25s ease, transform .2s ease, border-color .25s ease;
+}
+html.xm .hw-dashboard .card:hover {
+    box-shadow:
+        0 0 0 1px rgba(198, 40, 40, .55),
+        0 0 22px rgba(245, 197, 66, .50),
+        0 8px 22px rgba(0, 0, 0, .10);
+}
+html.xm .hw-dashboard .card.text-center:hover { transform: translateY(-3px); }
+html.xm .hw-dashboard .card.text-center:active {
+    transform: translateY(0) scale(.98);
+    box-shadow: 0 0 0 2px var(--xm-gold), 0 0 34px rgba(198, 40, 40, .65);
+}
+
+/* ══════════════ LLUVIA DE REGALOS Y ESTRELLAS ══════════════ */
+.xm-rain {
+    position: fixed; inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2000;
+}
+.xm-gift {
+    position: absolute; top: -48px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
+    animation: xm-drop ease-in forwards;
+}
+
+/* ══════════════ ANIMACIONES ══════════════ */
+@keyframes xm-fly    { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 260px)); } }
+@keyframes xm-bob    { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-16px) rotate(1.5deg); } }
+@keyframes xm-sway   { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes xm-blink  { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes xm-twinkle{ 0%,100% { opacity: .2; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes xm-glow   { 0%,100% { filter: drop-shadow(0 0 2px rgba(245,197,66,.4)); } 50% { filter: drop-shadow(0 0 9px rgba(245,197,66,.95)); } }
+@keyframes xm-title  {
+    0%, 100% { filter: brightness(1); }
+    50%      { filter: brightness(1.25); }
+}
+@keyframes xm-logo-glow {
+    0%, 100% { box-shadow: 0 0 8px rgba(245, 197, 66, .45); }
+    50%      { box-shadow: 0 0 20px rgba(198, 40, 40, .9); }
+}
+@keyframes xm-fall {
+    0%   { transform: translate(0, 0);                                  opacity: 0; }
+    8%   { opacity: .95; }
+    50%  { transform: translate(var(--sway), 52vh); }
+    92%  { opacity: .9; }
+    100% { transform: translate(calc(var(--sway) * -.7), 108vh);        opacity: 0; }
+}
+@keyframes xm-drop {
+    0%   { transform: translateY(0) rotate(0); opacity: 1; }
+    85%  { opacity: 1; }
+    100% { transform: translateY(112vh) rotate(var(--spin, 360deg)); opacity: 0; }
+}
+
+/* ══════════════ AJUSTES ══════════════ */
+@media (max-width: 575.98px) {
+    .xm-snowman, .xm-moon { display: none; }
+    html.xm .xm-hat { width: 46px; top: -22px; right: -12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .xm-sleigh, .xm-sleigh-in, .xm-snowman, .xm-b, .xm-star, .xm-moon,
+    html.xm #xmToggle, html.xm .brand-title, html.xm .hw-logo img, html.xm .gym-logo-wrap { animation: none !important; }
+    .xm-flake { display: none; }
+    .xm-sleigh { left: 12vw; }
+}
+/* Recibos, facturas e impresiones salen limpios */
+@media print {
+    #xm-decor, #xm-top, .xm-rain, .xm-hat { display: none !important; }
+    html.xm footer.bg-dark::before { content: none; }
+}

@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/halloween.css') }}">
     <script src="{{ url_for('static', filename='js/halloween.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navidad.css') }}">
+    <script src="{{ url_for('static', filename='js/navidad.js') }}"></script>
     {% if session.get('user_id') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/assistant.css') }}">{% endif %}
     {% block extra_css %}{% endblock %}
 </head>

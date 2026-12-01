@@ -28,22 +28,39 @@
                     <i class="fas fa-triangle-exclamation me-2"></i>
                     Este equipo no puede mostrar gráficos 3D (WebGL). Prueba con otro navegador.
                 </div>
-                <div class="av-hint"><i class="fas fa-arrows-left-right me-1"></i>Arrastra para girar</div>
-            </div>
-            <div class="card-body py-2">
-                <div class="d-flex flex-wrap gap-2 justify-content-center">
-                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="wave">👋 Saludar</button>
-                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="flex">💪 Fuerza</button>
-                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="jump">🦘 Saltar</button>
-                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="spin">🔄 Girar</button>
+
+                {# Tarjeta del usuario #}
+                <div class="av-namecard" id="av-namecard" data-state="new">
+                    <div class="av-namecard-badge">{{ (session.get('user_username', '?') or '?')[:1]|upper }}</div>
+                    <div class="av-namecard-info">
+                        <div class="av-namecard-name">{{ (session.get('user_username', '') or '')|capitalize }}</div>
+                        <div class="av-namecard-role">{{ 'Administrador' if session.get('user_role') == 'admin' else 'Recepcionista' }} · Body-Fit</div>
+                    </div>
+                    <span class="av-namecard-state" id="av-namecard-state"><i class="fas fa-circle"></i><span></span></span>
                 </div>
+
+                {# Barra de cámara #}
+                <div class="av-toolbar">
+                    <button type="button" class="av-tool" data-zoom="in" title="Acercar"><i class="fas fa-magnifying-glass-plus"></i></button>
+                    <button type="button" class="av-tool" data-zoom="out" title="Alejar"><i class="fas fa-magnifying-glass-minus"></i></button>
+                    <button type="button" class="av-tool" data-zoom="reset" title="Centrar (doble clic)"><i class="fas fa-crosshairs"></i></button>
+                    <button type="button" class="av-tool" id="av-snap" title="Descargar foto"><i class="fas fa-camera"></i></button>
+                </div>
+
+                <div class="av-hint"><i class="fas fa-arrows-left-right me-1"></i>Arrastra para girar · rueda para zoom · doble clic para centrar</div>
+            </div>
+            <div class="av-poses">
+                <button type="button" class="av-pose" data-act="wave">👋 Saludar</button>
+                <button type="button" class="av-pose" data-act="flex">💪 Fuerza</button>
+                <button type="button" class="av-pose" data-act="jump">🦘 Saltar</button>
+                <button type="button" class="av-pose" data-act="spin">🔄 Girar</button>
             </div>
         </div>
     </div>
 
     {# ── Opciones ───────────────────────────────────────────────────── #}
     <div class="col-lg-7">
-        <div class="card shadow-sm">
+        <div class="card shadow-sm av-panel">
             <div class="card-header p-2">
                 <ul class="nav nav-pills av-tabs" id="av-tabs" role="tablist">
                     <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-body" type="button">🧍 Cuerpo</button></li>
@@ -53,7 +70,7 @@
                     <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-extras" type="button">🧢 Extras</button></li>
                 </ul>
             </div>
-            <div class="card-body">
+            <div class="card-body av-scroll">
                 <div class="tab-content">
                     <div class="tab-pane fade show active" id="tab-body"></div>
                     <div class="tab-pane fade" id="tab-hair"></div>
@@ -62,15 +79,18 @@
                     <div class="tab-pane fade" id="tab-extras"></div>
                 </div>
             </div>
-            <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+            <div class="card-footer av-actionbar">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="av-undo" disabled title="Deshacer (Ctrl+Z)">
+                    <i class="fas fa-rotate-left me-1"></i>Deshacer
+                </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="av-random">
                     <i class="fas fa-dice me-1"></i>Aleatorio
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="av-reset">
-                    <i class="fas fa-rotate-left me-1"></i>Restablecer
+                    <i class="fas fa-eraser me-1"></i>Restablecer
                 </button>
                 <span class="small text-muted" id="av-status"></span>
-                <button type="button" class="btn btn-primary ms-auto" id="av-save">
+                <button type="button" class="btn btn-primary ms-auto av-save" id="av-save">
                     <i class="fas fa-floppy-disk me-1"></i>Guardar personaje
                 </button>
             </div>

@@ -19,6 +19,69 @@
 
     var PI = Math.PI;
 
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+    function hexToRgb(h) { var c = new T.Color(h); return [c.r * 255, c.g * 255, c.b * 255]; }
+    function toHex(r, g, b) {
+        function c(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }
+        return '#' + c(r) + c(g) + c(b);
+    }
+    function shade(h, f) { var a = hexToRgb(h); return toHex(a[0] * f, a[1] * f, a[2] * f); }
+    function mix(h1, h2, t) {
+        var a = hexToRgb(h1), b = hexToRgb(h2);
+        return toHex(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+    }
+    /* Color de ribetes (cuello, puños): más oscuro en prendas claras, más claro en oscuras */
+    function trim(h) { return luminance(h) > 0.45 ? shade(h, 0.72) : mix(h, '#ffffff', 0.28); }
+
+    /* Los colores se escriben en sRGB (#rrggbb); el renderizador trabaja en lineal.
+       Se convierten una sola vez por material, después de construir la escena. */
+    function fixColors(obj) {
+        obj.traverse(function (o) {
+            if (!o.material) { return; }
+            (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
+                if (m.userData.lin) { return; }
+                m.userData.lin = true;
+                if (m.color) { m.color.convertSRGBToLinear(); }
+                if (m.emissive) { m.emissive.convertSRGBToLinear(); }
+                if (m.map) { m.map.encoding = T.sRGBEncoding; m.map.needsUpdate = true; }
+            });
+        });
+    }
+
+    /* Quién proyecta y quién recibe sombra */
+    function shadowify(obj) {
+        obj.traverse(function (o) {
+            if (!o.isMesh) { return; }
+            var m = o.material;
+            if (m === OUTLINE_MAT || m.isMeshBasicMaterial) { o.castShadow = false; o.receiveShadow = false; return; }
+            o.castShadow = true;
+            o.receiveShadow = true;
+        });
+    }
+
+    /* Ojo pintado: iris con degradado, anillo, pupila y brillos */
+    function eyeTexture(hex) {
+        var cv = document.createElement('canvas');
+        cv.width = 128; cv.height = 160;
+        var x = cv.getContext('2d');
+        var cx = 64, cy = 84;
+        var g = x.createRadialGradient(cx, cy + 16, 4, cx, cy, 58);
+        g.addColorStop(0, mix(hex, '#ffffff', 0.22));
+        g.addColorStop(0.55, hex);
+        g.addColorStop(1, shade(hex, 0.5));
+        x.fillStyle = g;
+        x.beginPath(); x.ellipse(cx, cy, 44, 56, 0, 0, PI * 2); x.fill();
+        x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.6)'; x.stroke();
+        x.fillStyle = '#08080a';
+        x.beginPath(); x.ellipse(cx, cy - 2, 21, 28, 0, 0, PI * 2); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.96)';
+        x.beginPath(); x.arc(cx + 15, cy - 22, 11, 0, PI * 2); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.7)';
+        x.beginPath(); x.arc(cx - 16, cy + 21, 5, 0, PI * 2); x.fill();
+        return new T.CanvasTexture(cv);
+    }
+
     /* ── Configuración por defecto (igual que avatar_service.py) ────── */
     var DEFAULTS = {
         skin: '#e0ac80',
@@ -120,11 +183,11 @@
 
     function buildCharacter(cfg) {
         var B = BUILD[cfg.build] || BUILD.normal;
-        var skinMat  = mat(cfg.skin);
+        var skinMat  = mat(cfg.skin, { roughness: 0.6, emissive: new T.Color(cfg.skin).multiplyScalar(0.1) });
         var topMat   = mat(cfg.top_color);
         var botMat   = mat(cfg.bottom_color);
         var shoeMat  = mat(cfg.shoes_color);
-        var hairMat  = mat(cfg.hair_color, { roughness: 0.55 });
+        var hairMat  = mat(cfg.hair_color, { roughness: 0.42, metalness: 0.08 });
         var accMat   = mat(cfg.acc_color, { roughness: 0.5 });
 
         var root = new T.Group();
@@ -164,6 +227,72 @@
             decal.scale.set(0.40 * B.w * 1.012, 0.50 * 1.012, 0.29 * (0.9 + 0.1 * B.w) * 1.012);
             decal.position.y = torsoY;
             body.add(decal);
+        }
+
+        /* Radio (x, z) del tronco/pelvis a una altura: sirve para pegar bandas y detalles */
+        var TXr = 0.40 * B.w, TZr = 0.29 * (0.9 + 0.1 * B.w);
+        function bodyR(y) {
+            var a = (y - torsoY) / 0.50, b = (y - 0.80) / 0.24, rx = 0.01, rz = 0.01, f;
+            if (Math.abs(a) < 1) { f = Math.sqrt(1 - a * a); rx = TXr * f; rz = TZr * f; }
+            if (Math.abs(b) < 1) {
+                f = Math.sqrt(1 - b * b);
+                rx = Math.max(rx, 0.37 * B.w * f);
+                rz = Math.max(rz, 0.27 * (0.9 + 0.1 * B.w) * f);
+            }
+            return { x: rx, z: rz };
+        }
+        function band(y, h, color, grow) {
+            var r = bodyR(y);
+            var m = new T.Mesh(new T.CylinderGeometry(1, 1, h, 40, 1, true),
+                               mat(color, { side: T.DoubleSide, roughness: 0.6 }));
+            m.scale.set(r.x + grow, 1, r.z + grow);
+            m.position.y = y;
+            return m;
+        }
+        var trimHex = trim(cfg.top_color);
+
+        if (cfg.top !== 'hoodie') {
+            // Cinturón con hebilla (también tapa la unión camisa/pantalón)
+            body.add(band(0.93, 0.075, '#17171b', 0.013));
+            var buckle = new T.Mesh(new T.BoxGeometry(0.1, 0.068, 0.022),
+                new T.MeshStandardMaterial({ color: 0xd9b24c, roughness: 0.3, metalness: 0.85 }));
+            buckle.position.set(0, 0.93, bodyR(0.93).z + 0.017);
+            body.add(buckle);
+            // Pectorales marcados bajo la tela
+            if (cfg.build !== 'delgado') {
+                var pk = cfg.build === 'fuerte' ? 1 : 0.8;
+                var pz = bodyR(1.53).z;
+                [-1, 1].forEach(function (s) {
+                    var pec = ellipsoid(0.155 * B.w * pk, 0.1 * pk, 0.075 * pk, topMat, 18);
+                    pec.position.set(s * 0.155 * B.w, 1.53, pz - 0.012);
+                    pec.rotation.x = -0.12;
+                    body.add(pec);
+                });
+            }
+        } else {
+            // Buzo: dobladillo, bolsillo canguro y cordones
+            body.add(band(0.93, 0.07, trimHex, 0.016));
+            var pocket = ellipsoid(0.24 * B.w, 0.1, 0.035, mat(shade(cfg.top_color, 0.9)), 16);
+            pocket.position.set(0, 1.04, bodyR(1.04).z - 0.004);
+            pocket.rotation.x = -0.1;
+            body.add(pocket);
+            [-1, 1].forEach(function (s) {
+                var cord = cyl(0.011, 0.011, 0.17, mat('#f2f2f2'), 8);
+                cord.position.set(s * 0.07, 1.6, bodyR(1.6).z + 0.01);
+                body.add(cord);
+                var tip = cyl(0.016, 0.016, 0.03, mat('#222'), 8);
+                tip.position.set(s * 0.07, 1.505, bodyR(1.6).z + 0.01);
+                body.add(tip);
+            });
+        }
+
+        // Cuello de la camiseta
+        if (cfg.top === 'camiseta') {
+            var collar = new T.Mesh(new T.TorusGeometry(0.15, 0.03, 10, 28), mat(trimHex, { roughness: 0.7 }));
+            collar.rotation.x = PI / 2;
+            collar.scale.y = 0.85;
+            collar.position.set(0, 1.735, 0.012);
+            body.add(collar);
         }
 
         // Capucha del hoodie
@@ -207,25 +336,29 @@
             head.add(ch);
         });
 
-        /* Ojos */
-        var eyeMat = new T.MeshBasicMaterial({ color: new T.Color(cfg.eye_color) });
+        /* Ojos: esclera + iris pintado + línea de párpado */
         var eyes = [];
         var eyeGroup = new T.Group();
         head.add(eyeGroup);
+        var scleraMat = new T.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.3 });
+        var lidMat = new T.MeshBasicMaterial({ color: 0x1b1210 });
         [-1, 1].forEach(function (s) {
             var closed = (cfg.face === 'guino' && s === 1) || false;
             var g = new T.Group();
             if (closed) {
-                var arc = new T.Mesh(new T.TorusGeometry(0.07, 0.018, 6, 14, PI),
-                    new T.MeshBasicMaterial({ color: 0x1b1b1b }));
+                var arc = new T.Mesh(new T.TorusGeometry(0.07, 0.018, 6, 14, PI), lidMat);
                 g.add(arc);
             } else {
-                var big = cfg.face === 'sorpresa' ? 1.2 : 1;
-                var eye = ellipsoid(0.072 * big, 0.098 * big, 0.04, eyeMat, 16);
-                g.add(eye);
-                var shine = ellipsoid(0.024, 0.024, 0.02, new T.MeshBasicMaterial({ color: 0xffffff }), 8);
-                shine.position.set(0.022, 0.035, 0.03);
-                g.add(shine);
+                var big = cfg.face === 'sorpresa' ? 1.18 : 1;
+                g.add(ellipsoid(0.085 * big, 0.105 * big, 0.04, scleraMat, 20));
+                var iris = new T.Mesh(new T.PlaneGeometry(0.17 * big, 0.2125 * big),
+                    new T.MeshBasicMaterial({ map: eyeTexture(cfg.eye_color), transparent: true, depthWrite: false }));
+                iris.position.z = 0.0415;
+                g.add(iris);
+                var lid = new T.Mesh(new T.TorusGeometry(0.088 * big, 0.012, 6, 16, PI), lidMat);
+                lid.scale.y = 1.18;
+                lid.position.set(0, 0.012, 0.03);
+                g.add(lid);
             }
             onHead(g, s * 0.21, 0.04, 0.0);
             eyeGroup.add(g);
@@ -272,23 +405,34 @@
         if (cfg.face === 'sonrisa' || cfg.face === 'guino') { mouth.rotation.z = PI; } else { mouth.rotation.z = mz; }
         head.add(mouth);
 
-        /* Barba / bigote / perilla */
-        var beardMat = mat(cfg.hair_color, { roughness: 0.8 });
+        /* Barba / bigote / perilla: modeladas por piezas, la boca queda libre */
+        var beardMat  = mat(cfg.hair_color, { roughness: 0.85 });
+        var beardMat2 = mat(shade(cfg.hair_color, 0.86), { roughness: 0.9 });
+        function bp(x, y, off, rx, ry, rz, rot, m) {
+            var e = ellipsoid(rx, ry, rz, m || beardMat, 14);
+            onHead(e, x, y, off);
+            if (rot) { e.rotation.z += rot; }
+            head.add(e);
+            return e;
+        }
         if (cfg.beard === 'barba') {
-            var bd = new T.Mesh(new T.SphereGeometry(0.635, 32, 16, 0.08 * PI, 0.84 * PI, 0.645 * PI, 0.27 * PI), beardMat);
-            bd.material.side = T.DoubleSide;
-            head.add(bd);
+            bp(0, -0.47, 0.0, 0.21, 0.15, 0.11);                                   // mentón
+            [-1, 1].forEach(function (s) {
+                bp(s * 0.17, -0.42, 0.0, 0.14, 0.13, 0.09, s * 0.35, beardMat2);   // mandíbula
+                bp(s * 0.32, -0.33, 0.0, 0.13, 0.17, 0.085, s * 0.45);             // mejilla baja
+                bp(s * 0.44, -0.18, 0.0, 0.085, 0.2, 0.075, s * 0.18, beardMat2);  // patilla
+                bp(s * 0.22, -0.26, 0.0, 0.075, 0.07, 0.06, 0, beardMat2);         // junto a la boca
+                bp(s * 0.075, -0.13, 0.012, 0.09, 0.036, 0.045, -s * 0.22);        // bigote
+                bp(s * 0.15, -0.155, 0.006, 0.045, 0.03, 0.035, -s * 0.7);
+            });
         } else if (cfg.beard === 'bigote') {
             [-1, 1].forEach(function (s) {
-                var mu = ellipsoid(0.085, 0.032, 0.04, beardMat, 12);
-                onHead(mu, s * 0.065, -0.115, 0.012);
-                mu.rotation.z = -s * 0.22;
-                head.add(mu);
+                bp(s * 0.075, -0.13, 0.012, 0.09, 0.036, 0.045, -s * 0.22);
+                bp(s * 0.15, -0.155, 0.006, 0.045, 0.03, 0.035, -s * 0.7);
             });
         } else if (cfg.beard === 'perilla') {
-            var pe = ellipsoid(0.07, 0.085, 0.05, beardMat, 12);
-            onHead(pe, 0, -0.43, 0.0);
-            head.add(pe);
+            bp(0, -0.47, 0.0, 0.09, 0.13, 0.07);                                    // perilla
+            bp(0, -0.385, 0.0, 0.035, 0.03, 0.03, 0, beardMat2);                    // pera bajo el labio
         }
 
         /* ── Cabello ── */
@@ -322,6 +466,9 @@
                 var sl = cyl(sleeveRad, sleeveRad * 1.04, 0.19, topMat, 14);
                 sl.position.y = -0.11;
                 upper.add(sl);
+                var hem = cyl(sleeveRad * 1.06, sleeveRad * 1.07, 0.03, mat(trimHex, { roughness: 0.7 }), 14);
+                hem.position.y = -0.2;
+                upper.add(hem);
             } else if (cfg.top === 'hoodie') {
                 var sl2 = cyl(sleeveRad, sleeveRad * 1.02, upperLen, topMat, 14);
                 sl2.position.y = -upperLen / 2;
@@ -397,6 +544,23 @@
             var sole = ellipsoid(0.14 * B.l, 0.022, 0.215, mat('#1b1b1b'), 14);
             sole.position.set(0, -legLen - 0.135, 0.055);
             leg.add(sole);
+            var sock = cyl(legR * 0.95, legR * 0.9, 0.12, mat('#f2f2f2'), 14);
+            sock.position.y = -legLen + 0.03;
+            leg.add(sock);
+            var toe = ellipsoid(0.125 * B.l, 0.06, 0.1, mat(shade(cfg.shoes_color, 0.86)), 14);
+            toe.position.set(0, -legLen - 0.088, 0.17);
+            leg.add(toe);
+            [0.1, 0.14, 0.18].forEach(function (zz, li) {
+                var lace = new T.Mesh(new T.BoxGeometry(0.09, 0.012, 0.018), mat('#ffffff'));
+                lace.position.set(0, -legLen - 0.062 - li * 0.007, zz);
+                lace.rotation.x = 0.15 + li * 0.12;
+                leg.add(lace);
+            });
+            [-1, 1].forEach(function (sd) {
+                var stripe = ellipsoid(0.012, 0.04, 0.11, accMat, 10);
+                stripe.position.set(sd * 0.132 * B.l, -legLen - 0.065, 0.04);
+                leg.add(stripe);
+            });
 
             legs.push(leg);
         });
@@ -694,6 +858,14 @@
         }
         renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
         renderer.setClearColor(0x000000, 0);
+        renderer.outputEncoding = T.sRGBEncoding;
+        renderer.toneMapping = T.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+        var useShadows = opts.shadows !== false;
+        if (useShadows) {
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = T.PCFSoftShadowMap;
+        }
         var canvas = renderer.domElement;
         canvas.style.width = '100%';
         canvas.style.height = '100%';
@@ -704,40 +876,121 @@
         var scene = new T.Scene();
         var camera = new T.PerspectiveCamera(opts.fov || 30, 1, 0.1, 100);
         var camDist = opts.distance || 8.6;   // 8.6 = encuadre normal
-        camera.position.set(0, opts.camY !== undefined ? opts.camY : 1.55, camDist);
         var lookY = opts.lookY !== undefined ? opts.lookY : 1.48;
-        camera.lookAt(0, lookY, 0);
+        var camOffY = (opts.camY !== undefined ? opts.camY : 1.55) - lookY;
+        var view = { zoom: 1, tzoom: 1, pitch: 0, tpitch: 0, panY: 0, dist: camDist };
+        function placeCamera() {
+            var d = view.dist * view.zoom;
+            camera.position.set(0,
+                lookY + view.panY + camOffY * view.zoom + Math.sin(view.pitch) * d,
+                Math.cos(view.pitch) * d);
+            camera.lookAt(0, lookY + view.panY, 0);
+        }
+        placeCamera();
 
-        // Luces
-        scene.add(new T.HemisphereLight(0xffffff, 0x8a8fa8, 0.95));
-        var key = new T.DirectionalLight(0xffffff, 0.85);
-        key.position.set(3, 5, 6);
+        // Luces: ambiente + principal con sombra + contraluz cálido + relleno frío
+        scene.add(new T.HemisphereLight(0xdfe6ff, 0x4a4256, 0.62));
+        var key = new T.DirectionalLight(0xfff0dd, 1.05);
+        key.position.set(3.2, 6, 5);
+        if (useShadows) {
+            var ms = opts.drag ? 2048 : 1024;
+            key.castShadow = true;
+            key.shadow.mapSize.set(ms, ms);
+            var sc = key.shadow.camera;
+            sc.left = -3; sc.right = 3; sc.top = 4; sc.bottom = -3; sc.near = 1; sc.far = 18;
+            key.shadow.bias = -0.0006;
+            key.shadow.normalBias = 0.025;
+            key.shadow.radius = 3;
+        }
         scene.add(key);
-        var rim = new T.DirectionalLight(0xffb27a, 0.5);
-        rim.position.set(-4, 3, -4);
+        var rim = new T.DirectionalLight(0xff9d63, 0.8);
+        rim.position.set(-4, 3.5, -4.5);
         scene.add(rim);
+        var fill = new T.DirectionalLight(0x9db8ff, 0.28);
+        fill.position.set(-5, 2, 4);
+        scene.add(fill);
 
         // Plataforma / sombra
         var floor = new T.Group();
         scene.add(floor);
+        var deco = null, particles = null;
         if (opts.platform === 'ring') {
-            var disk = new T.Mesh(new T.CylinderGeometry(1.35, 1.45, 0.08, 40), mat('#1b1b22', { roughness: 0.6 }));
+            var disk = new T.Mesh(new T.CylinderGeometry(1.35, 1.45, 0.08, 56), mat('#1b1b22', { roughness: 0.5, metalness: 0.25 }));
             disk.position.y = -0.04;
+            disk.receiveShadow = true;
             floor.add(disk);
-            var ring = new T.Mesh(new T.TorusGeometry(1.4, 0.035, 8, 48), new T.MeshBasicMaterial({ color: 0xff5a2b }));
+            var ring = new T.Mesh(new T.TorusGeometry(1.4, 0.035, 8, 64), new T.MeshBasicMaterial({ color: 0xff5a2b }));
             ring.rotation.x = PI / 2; ring.position.y = 0.005;
             floor.add(ring);
+            var halo = new T.Mesh(new T.TorusGeometry(1.4, 0.1, 8, 64),
+                new T.MeshBasicMaterial({ color: 0xff5a2b, transparent: true, opacity: 0.16, depthWrite: false }));
+            halo.rotation.x = PI / 2; halo.position.y = 0.004;
+            floor.add(halo);
+            // brillo radial sobre la plataforma
+            var gc = document.createElement('canvas'); gc.width = gc.height = 128;
+            var gx = gc.getContext('2d');
+            var gg = gx.createRadialGradient(64, 64, 4, 64, 64, 62);
+            gg.addColorStop(0, 'rgba(255,120,70,.38)'); gg.addColorStop(1, 'rgba(255,120,70,0)');
+            gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+            var glow = new T.Mesh(new T.CircleGeometry(1.32, 48),
+                new T.MeshBasicMaterial({ map: new T.CanvasTexture(gc), transparent: true, depthWrite: false }));
+            glow.rotation.x = -PI / 2; glow.position.y = 0.003;
+            floor.add(glow);
+            // marcas giratorias en el borde
+            deco = new T.Group();
+            for (var di = 0; di < 28; di++) {
+                var tk = new T.Mesh(new T.BoxGeometry(0.14, 0.01, 0.025),
+                    new T.MeshBasicMaterial({ color: 0xff5a2b, transparent: true, opacity: di % 2 ? 0.25 : 0.7 }));
+                var an = di / 28 * PI * 2;
+                tk.position.set(Math.cos(an) * 1.16, 0.006, Math.sin(an) * 1.16);
+                tk.rotation.y = -an + PI / 2;
+                deco.add(tk);
+            }
+            floor.add(deco);
         } else {
-            var sc = document.createElement('canvas'); sc.width = sc.height = 128;
-            var sx = sc.getContext('2d');
+            var sc2 = document.createElement('canvas'); sc2.width = sc2.height = 128;
+            var sx = sc2.getContext('2d');
             var gr = sx.createRadialGradient(64, 64, 4, 64, 64, 62);
-            gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+            gr.addColorStop(0, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
             sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
             var sh = new T.Mesh(new T.PlaneGeometry(2.6, 2.6),
-                new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), transparent: true, depthWrite: false }));
+                new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc2), transparent: true, depthWrite: false }));
             sh.rotation.x = -PI / 2; sh.position.y = 0.01;
             floor.add(sh);
+            if (useShadows) {                       // sombra real proyectada por el muñeco
+                var cast = new T.Mesh(new T.PlaneGeometry(6, 6), new T.ShadowMaterial({ opacity: 0.3 }));
+                cast.rotation.x = -PI / 2; cast.position.y = 0.012;
+                cast.receiveShadow = true;
+                floor.add(cast);
+            }
         }
+
+        // Partículas flotantes (chispas)
+        if (opts.platform === 'ring' || opts.particles) {
+            var PN = 46, pa = new Float32Array(PN * 3), pv = [], pr = rng(5);
+            for (var pn = 0; pn < PN; pn++) {
+                var pang = pr() * PI * 2, prad = 0.5 + pr() * 1.5;
+                pa[pn * 3] = Math.cos(pang) * prad;
+                pa[pn * 3 + 1] = pr() * 3.6;
+                pa[pn * 3 + 2] = Math.sin(pang) * prad;
+                pv.push({ s: 0.12 + pr() * 0.22, p: pr() * 6.28 });
+            }
+            var pg = new T.BufferGeometry();
+            pg.setAttribute('position', new T.BufferAttribute(pa, 3));
+            var dc = document.createElement('canvas'); dc.width = dc.height = 64;
+            var dx = dc.getContext('2d');
+            var dg = dx.createRadialGradient(32, 32, 1, 32, 32, 30);
+            dg.addColorStop(0, 'rgba(255,255,255,1)'); dg.addColorStop(0.4, 'rgba(255,200,150,.6)'); dg.addColorStop(1, 'rgba(255,160,100,0)');
+            dx.fillStyle = dg; dx.fillRect(0, 0, 64, 64);
+            particles = new T.Points(pg, new T.PointsMaterial({
+                size: 0.085, map: new T.CanvasTexture(dc), transparent: true, opacity: 0.85,
+                depthWrite: false, blending: T.AdditiveBlending, color: 0xffa066
+            }));
+            particles.frustumCulled = false;
+            particles.userData.pv = pv;
+            scene.add(particles);
+        }
+        fixColors(scene);
 
         var current = null;       // { root, parts }
         var cfg = merge(config);
@@ -752,6 +1005,8 @@
                 c.accessory = 'gorro_navidad';
             }
             current = buildCharacter(c);
+            fixColors(current.root);
+            shadowify(current.root);
             holder.add(current.root);
         }
         rebuild();
@@ -856,6 +1111,24 @@
             if (spin.auto && !dragging) { spin.rot += dt * 0.6; }
             holder.rotation.y = spin.rot + rootSpin;
 
+            // Cámara suave (zoom / inclinación)
+            var kz = 1 - Math.exp(-dt * 9);
+            view.zoom += (view.tzoom - view.zoom) * kz;
+            view.pitch += (view.tpitch - view.pitch) * kz;
+            view.panY = (1 - view.zoom) * 0.75;
+            placeCamera();
+
+            if (deco) { deco.rotation.y = t * 0.12; }
+            if (particles) {
+                var arr = particles.geometry.attributes.position.array, pv2 = particles.userData.pv;
+                for (var q = 0; q < pv2.length; q++) {
+                    arr[q * 3 + 1] += dt * pv2[q].s;
+                    if (arr[q * 3 + 1] > 3.8) { arr[q * 3 + 1] = 0; }
+                    arr[q * 3] += Math.sin(t * 0.8 + pv2[q].p) * dt * 0.05;
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+            }
+
             renderer.render(scene, camera);
         }
 
@@ -870,21 +1143,49 @@
         }
         global.addEventListener('pointermove', onMove, { passive: true });
 
+        var pointers = {}, pinchD = 0, lastY = 0;
+        function pcount() { return Object.keys(pointers).length; }
+        function pinchDist() {
+            var k = Object.keys(pointers), a = pointers[k[0]], b = pointers[k[1]];
+            return Math.hypot(a.x - b.x, a.y - b.y);
+        }
         function onDown(ev) {
             if (!opts.drag) { return; }
-            dragging = true; lastX = ev.clientX;
+            pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+            dragging = true; lastX = ev.clientX; lastY = ev.clientY;
+            if (pcount() === 2) { pinchD = pinchDist(); }
             try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
         }
         function onDrag(ev) {
-            if (!dragging) { return; }
-            spin.rot += (ev.clientX - lastX) * 0.012;
-            lastX = ev.clientX;
+            if (!dragging || !pointers[ev.pointerId]) { return; }
+            pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+            if (pcount() >= 2) {                         // pellizco = zoom
+                var d = pinchDist();
+                if (pinchD) { view.tzoom = clamp(view.tzoom * (pinchD / d), 0.5, 1.3); }
+                pinchD = d;
+                return;
+            }
+            spin.rot += (ev.clientX - lastX) * 0.012;                       // horizontal = girar
+            view.tpitch = clamp(view.tpitch + (ev.clientY - lastY) * 0.005, -0.3, 0.5);   // vertical = inclinar
+            lastX = ev.clientX; lastY = ev.clientY;
         }
-        function onUp() { dragging = false; }
+        function onUp(ev) {
+            delete pointers[ev.pointerId];
+            if (!pcount()) { dragging = false; }
+            pinchD = 0;
+        }
         canvas.addEventListener('pointerdown', onDown);
         canvas.addEventListener('pointermove', onDrag);
         canvas.addEventListener('pointerup', onUp);
         canvas.addEventListener('pointercancel', onUp);
+        function resetView() { view.tzoom = 1; view.tpitch = 0; spin.rot = 0; }
+        if (opts.drag) {
+            canvas.addEventListener('wheel', function (ev) {
+                ev.preventDefault();
+                view.tzoom = clamp(view.tzoom * Math.exp(ev.deltaY * 0.0012), 0.5, 1.3);
+            }, { passive: false });
+            canvas.addEventListener('dblclick', resetView);          // doble clic = centrar
+        }
 
         if (opts.onClick) {
             canvas.style.cursor = 'pointer';
@@ -901,9 +1202,9 @@
             var fovRad = camera.fov * PI / 180;
             var distH = (3.85 / 2) / Math.tan(fovRad / 2);
             var distW = (need / camera.aspect) / Math.tan(fovRad / 2);
-            camera.position.z = Math.max(distH * (camDist / 8.6), distW);
+            view.dist = Math.max(distH * (camDist / 8.6), distW);
             camera.updateProjectionMatrix();
-            camera.lookAt(0, lookY, 0);
+            placeCamera();
         }
         var ro = null;
         if (global.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(container); }
@@ -924,6 +1225,9 @@
             play: play,
             setAutoRotate: function (v) { spin.auto = !!v; },
             resetRotation: function () { spin.rot = 0; },
+            resetView: resetView,
+            zoomBy: function (f) { view.tzoom = clamp(view.tzoom * f, 0.5, 1.3); },
+            snapshot: function () { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
             canvas: canvas,
             dispose: function () {
                 disposed = true;
@@ -939,5 +1243,66 @@
         return api;
     }
 
-    global.BFAvatar = { create: create, DEFAULTS: DEFAULTS, merge: merge };
+    /* ══════════════════════════════════════════════════════════════════
+       MINIATURAS: una imagen 3D real de cada opción (un solo renderizador compartido)
+       ══════════════════════════════════════════════════════════════════ */
+    var TH = null;
+    var FOCUS = {
+        head:  { y: 2.34, h: 2.2 },
+        face:  { y: 2.28, h: 1.6 },
+        torso: { y: 1.38, h: 2.3 },
+        legs:  { y: 0.55, h: 2.0 },
+        feet:  { y: 0.15, h: 1.1 },
+        body:  { y: 1.5,  h: 3.9 },
+        hand:  { y: 1.75, h: 2.9, x: -0.45 }
+    };
+
+    function thumbInit() {
+        if (TH) { return TH; }
+        var r;
+        try {
+            r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        } catch (e) { TH = { fail: true }; return TH; }
+        r.setPixelRatio(1);
+        r.setClearColor(0x000000, 0);
+        r.outputEncoding = T.sRGBEncoding;
+        r.toneMapping = T.ACESFilmicToneMapping;
+        var sc = new T.Scene();
+        sc.add(new T.HemisphereLight(0xdfe6ff, 0x4a4256, 0.7));
+        var k = new T.DirectionalLight(0xfff0dd, 1.1); k.position.set(3, 5, 6); sc.add(k);
+        var rm = new T.DirectionalLight(0xff9d63, 0.7); rm.position.set(-4, 3, -4); sc.add(rm);
+        var holder = new T.Group();
+        sc.add(holder);
+        TH = { r: r, scene: sc, cam: new T.PerspectiveCamera(24, 1, 0.1, 100), holder: holder, size: 0 };
+        return TH;
+    }
+
+    function thumbnail(config, focus, size) {
+        size = size || 144;
+        var S = thumbInit();
+        if (S.fail) { return null; }
+        if (S.size !== size) { S.r.setSize(size, size, false); S.size = size; }
+        var f = FOCUS[focus] || FOCUS.body;
+        var ch = buildCharacter(merge(config));
+        fixColors(ch.root);
+        var A = ch.parts.arms;
+        A.L.upper.rotation.z = 0.14;
+        A.R.upper.rotation.z = -0.14;
+        if (focus === 'hand') {                       // brazo levantado para lucir el objeto
+            A.R.upper.rotation.z = -1.5;
+            A.R.elbow.rotation.z = -1.75;
+        }
+        S.holder.rotation.y = -0.38;
+        S.holder.add(ch.root);
+        var dist = (f.h / 2) / Math.tan(S.cam.fov * PI / 360);
+        S.cam.position.set(f.x || 0, f.y + 0.12, dist);
+        S.cam.lookAt(f.x || 0, f.y, 0);
+        S.r.render(S.scene, S.cam);
+        var url = S.r.domElement.toDataURL('image/png');
+        S.holder.remove(ch.root);
+        disposeTree(ch.root);
+        return url;
+    }
+
+    global.BFAvatar = { create: create, DEFAULTS: DEFAULTS, merge: merge, thumbnail: thumbnail };
 })(window);

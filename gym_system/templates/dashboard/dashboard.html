@@ -3,6 +3,7 @@
 {% block body_class %}hw-dashboard{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/avatar.css') }}">
 <style>
 /* ══════════════════════════════════════════════
    DECORACIÓN TEMÁTICA GYM — solo visual
@@ -218,6 +219,20 @@
                 </p>
             </div>
         </div>
+
+        {# Centro: 🧍 personaje 3D del usuario (admin / recepcionista) #}
+        {% if avatar_enabled %}
+        <div class="bf-avatar-wrap" id="bf-avatar-wrap"
+             data-greet="{{ 1 if avatar_greet else 0 }}"
+             data-saved="{{ 1 if avatar_saved else 0 }}"
+             data-name="{{ session.get('user_username', '') | capitalize }}">
+            <div class="bf-avatar-bubble" id="bf-avatar-bubble" role="status" aria-live="polite"></div>
+            <div class="bf-avatar-stage" id="bf-avatar-stage"></div>
+            <a class="bf-avatar-edit" href="{{ url_for('avatar.creator') }}">
+                <i class="fas fa-pen me-1"></i>{{ 'Editar personaje' if avatar_saved else 'Crear mi personaje' }}
+            </a>
+        </div>
+        {% endif %}
 
         {# Derecha: reloj #}
         <div class="text-end d-none d-sm-block">
@@ -1184,7 +1199,15 @@
 })();
 </script>
 
+{% endblock %}
+
 {% block extra_js %}
+{% if avatar_enabled %}
+<script>window.BF_AVATAR_CFG = {{ avatar_cfg|tojson }};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/avatar3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/avatar_dashboard.js') }}"></script>
+{% endif %}
 <script>
 // ── Reloj en tiempo real ──────────────────────────────────────────────
 (function() {
@@ -1209,6 +1232,4 @@
     setInterval(tick, 1000);
 })();
 </script>
-{% endblock %}
-
 {% endblock %}

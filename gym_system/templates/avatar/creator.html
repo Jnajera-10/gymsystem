@@ -1,0 +1,96 @@
+{% extends "layouts/base.html" %}
+{% block title %}Mi Personaje 3D - Body-Fit{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/avatar.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="mb-0"><i class="fas fa-user-astronaut me-2"></i>Mi Personaje 3D</h4>
+        <div class="text-muted small">Diseña tu personaje: aparecerá en el dashboard cada vez que inicies sesión.</div>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>Volver al dashboard
+    </a>
+</div>
+
+<div class="row g-4" id="avatar-app"
+     data-save-url="{{ url_for('avatar.save') }}">
+
+    {# ── Vista 3D ───────────────────────────────────────────────────── #}
+    <div class="col-lg-5">
+        <div class="card shadow-sm av-stage-card">
+            <div class="av-stage" id="av-stage">
+                <div class="av-loading" id="av-loading"><i class="fas fa-spinner fa-spin me-2"></i>Cargando 3D…</div>
+                <div class="av-nogl d-none" id="av-nogl">
+                    <i class="fas fa-triangle-exclamation me-2"></i>
+                    Este equipo no puede mostrar gráficos 3D (WebGL). Prueba con otro navegador.
+                </div>
+                <div class="av-hint"><i class="fas fa-arrows-left-right me-1"></i>Arrastra para girar</div>
+            </div>
+            <div class="card-body py-2">
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="wave">👋 Saludar</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="flex">💪 Fuerza</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="jump">🦘 Saltar</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-act="spin">🔄 Girar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Opciones ───────────────────────────────────────────────────── #}
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header p-2">
+                <ul class="nav nav-pills av-tabs" id="av-tabs" role="tablist">
+                    <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-body" type="button">🧍 Cuerpo</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-hair" type="button">💇 Cabello</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-face" type="button">🙂 Cara</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-clothes" type="button">👕 Ropa</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-extras" type="button">🧢 Extras</button></li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tab-body"></div>
+                    <div class="tab-pane fade" id="tab-hair"></div>
+                    <div class="tab-pane fade" id="tab-face"></div>
+                    <div class="tab-pane fade" id="tab-clothes"></div>
+                    <div class="tab-pane fade" id="tab-extras"></div>
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="av-random">
+                    <i class="fas fa-dice me-1"></i>Aleatorio
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="av-reset">
+                    <i class="fas fa-rotate-left me-1"></i>Restablecer
+                </button>
+                <span class="small text-muted" id="av-status"></span>
+                <button type="button" class="btn btn-primary ms-auto" id="av-save">
+                    <i class="fas fa-floppy-disk me-1"></i>Guardar personaje
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Datos del servidor (ya validados) para el creador
+    window.BF_AVATAR = {
+        config:   {{ avatar_cfg|tojson }},
+        defaults: {{ avatar_default|tojson }},
+        options:  {{ avatar_options|tojson }},
+        skins:    {{ avatar_skins|tojson }},
+        saved:    {{ 'true' if avatar_saved else 'false' }}
+    };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/avatar3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/avatar_creator.js') }}"></script>
+{% endblock %}

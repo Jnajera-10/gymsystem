@@ -15,6 +15,7 @@ class AuthController:
                 session['user_role']     = user.role
                 session['user_username'] = user.username
                 session.permanent        = bool(remember)
+                session['avatar_greet']  = True   # 🧍 el personaje 3D saluda en el dashboard
                 # Redirigir a la animación de bienvenida antes del dashboard
                 return redirect(url_for('auth.welcome'))
             flash(error, 'danger')

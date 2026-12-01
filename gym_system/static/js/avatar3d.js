@@ -769,21 +769,38 @@
     }
 
     function addSantaHat(head) {
-        var red = mat('#d62d2d'), white = mat('#ffffff', { roughness: 0.95 });
-        var g = new T.Group();
-        g.position.set(0, 0.3, -0.04);
-        g.rotation.x = -0.18;
-        var cone = outline(new T.Mesh(new T.ConeGeometry(0.5, 0.78, 28), red), 0.014);
-        cone.position.set(0, 0.42, -0.1);
-        cone.rotation.x = -0.4;
-        g.add(cone);
-        var trim = outline(new T.Mesh(new T.TorusGeometry(0.55, 0.09, 12, 32), white), 0.01);
+        var red = mat('#d62d2d', { roughness: 0.8 }), white = mat('#ffffff', { roughness: 0.95 });
+        // Todo el gorro se inclina un poco hacia atrás, apoyado sobre la frente
+        var hat = new T.Group();
+        hat.rotation.x = -0.12;
+        head.add(hat);
+
+        // Ribete: abraza la cabeza por encima de las cejas
+        var trim = outline(new T.Mesh(new T.TorusGeometry(0.6, 0.085, 14, 40), white), 0.01);
         trim.rotation.x = PI / 2;
-        g.add(trim);
-        var pom = outline(new T.Mesh(new T.SphereGeometry(0.12, 14, 12), white), 0.01);
-        pom.position.set(0, 0.7, -0.36);
-        g.add(pom);
-        head.add(g);
+        trim.position.y = 0.33;
+        hat.add(trim);
+
+        // Tramo 1: cono truncado más ancho que la cabeza (la cubre entera)
+        var seg1 = new T.Group();
+        seg1.position.y = 0.33;
+        seg1.rotation.x = -0.25;
+        hat.add(seg1);
+        var c1 = outline(new T.Mesh(new T.CylinderGeometry(0.3, 0.62, 0.6, 32), red), 0.012);
+        c1.position.y = 0.3;
+        seg1.add(c1);
+
+        // Tramo 2: la punta se dobla hacia atrás, con el pompón al final
+        var seg2 = new T.Group();
+        seg2.position.y = 0.6;
+        seg2.rotation.x = -0.75;
+        seg1.add(seg2);
+        var c2 = outline(new T.Mesh(new T.ConeGeometry(0.3, 0.55, 28), red), 0.012);
+        c2.position.y = 0.275;
+        seg2.add(c2);
+        var pom = outline(new T.Mesh(new T.SphereGeometry(0.12, 16, 14), white), 0.01);
+        pom.position.y = 0.56;
+        seg2.add(pom);
     }
 
     /* ── Objeto en la mano ─────────────────────────────────────────── */

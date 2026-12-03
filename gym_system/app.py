@@ -9,6 +9,38 @@ from database.db import db
 # base.html inyecta el header automáticamente en todos los fetch same-origin).
 csrf = CSRFProtect()
 
+
+def _create_tables_safely(app):
+    """db.create_all() tolerante a arranques simultáneos.
+
+    En un despliegue de Render pueden coincidir dos instancias (la nueva y la que
+    se reinicia). Si ambas crean una tabla nueva a la vez, Postgres lanza
+    UniqueViolation en pg_type y la app muere en el arranque. Se evita así:
+      1) en PostgreSQL se serializa con un advisory lock transaccional;
+      2) si aun así falla, se reintenta (la otra instancia ya creó la tabla).
+    """
+    import time
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
+
+    def _once():
+        if db.engine.dialect.name == 'postgresql':
+            with db.engine.begin() as conn:
+                conn.execute(text('SELECT pg_advisory_xact_lock(5150001)'))
+                db.metadata.create_all(bind=conn)
+        else:
+            db.create_all()
+
+    for attempt in range(3):
+        try:
+            _once()
+            return
+        except (IntegrityError, ProgrammingError, OperationalError) as exc:
+            db.session.rollback()
+            app.logger.warning('[startup] create_all falló (intento %s/3): %s', attempt + 1, exc.__class__.__name__)
+            time.sleep(1 + attempt)
+    _once()      # último intento: si falla, que se vea el error real
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -60,7 +92,7 @@ def create_app():
             'auth.login',
             'auth.logout',
             'auth.forgot_password',
-            'health.ping',
+            'health.health',           # UptimeRobot: mantiene viva la app y dispara los jobs diarios
             'static',
             'telegram.telegram_webhook',
             'passkey.login_options',   # login con Face ID / huella (aún sin sesión)
@@ -95,7 +127,7 @@ def create_app():
         return render_template('errors/500.html'), 500
 
     with app.app_context():
-        db.create_all()
+        _create_tables_safely(app)
 
         # ── Migración automática: columnas de reconocimiento facial ──────
         # Idempotente (IF NOT EXISTS); corre en cada arranque para que no

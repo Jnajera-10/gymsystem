@@ -77,3 +77,30 @@ def test_webhook_accepts_correct_secret_without_csrf_token(client, monkeypatch):
     r = client.post('/telegram/webhook', json={'message': {'chat': {'id': 1}, 'text': '/resumen'}},
                     headers={'X-Telegram-Bot-Api-Secret-Token': 's3cret'})
     assert r.status_code == 200                      # chat no autorizado: ignora en silencio
+
+
+# ── Rutas públicas y arranque ───────────────────────────────────────
+def test_health_is_public_for_uptimerobot(client):
+    """UptimeRobot no tiene sesión: /health debe responder 200, no redirigir al login."""
+    for method in (client.get, client.head):
+        r = method('/health')
+        assert r.status_code == 200, f'{method.__name__} /health -> {r.status_code}'
+
+
+def test_create_all_retries_after_concurrent_start(monkeypatch):
+    """Simula la carrera de Render: el primer create_all falla y el reintento funciona."""
+    from sqlalchemy.exc import IntegrityError
+    import app as app_module
+    calls = {'n': 0}
+    real = app_module.db.create_all
+
+    def flaky():
+        calls['n'] += 1
+        if calls['n'] == 1:
+            raise IntegrityError('CREATE TABLE ...', {}, Exception('pg_type_typname_nsp_index'))
+        return real()
+
+    monkeypatch.setattr(app_module.time if hasattr(app_module, 'time') else __import__('time'), 'sleep', lambda *_: None)
+    monkeypatch.setattr(app_module.db, 'create_all', flaky)
+    create_app()                                   # no debe lanzar
+    assert calls['n'] >= 2

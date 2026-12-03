@@ -2,6 +2,7 @@
    1) Altura real de la navbar  -> --nav-h (para el sidebar fijo)
    2) Brillo que sigue al puntero en cards y botones (--mx / --my)
    3) Marca como activo el enlace del sidebar de la página actual
+   4) Interruptor claro/oscuro (se guarda en localStorage)
    Si este archivo no carga, todo sigue funcionando (solo se pierde el detalle). */
 (function () {
     'use strict';
@@ -59,5 +60,24 @@
             if (match && href.length > bestLen) { best = a; bestLen = href.length; }
         });
         if (best) best.classList.add('active');
+    }
+
+    /* 4 ── interruptor claro / oscuro ──────────────────────────────── */
+    var toggle = document.getElementById('themeToggle');
+    function paintToggle() {
+        if (!toggle) return;
+        var dark = root.getAttribute('data-bs-theme') === 'dark';
+        var i = toggle.querySelector('i');
+        if (i) i.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+        toggle.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    }
+    if (toggle) {
+        paintToggle();
+        toggle.addEventListener('click', function () {
+            var next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+            root.setAttribute('data-bs-theme', next);
+            try { localStorage.setItem('bf-theme', next); } catch (_) {}
+            paintToggle();
+        });
     }
 })();

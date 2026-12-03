@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="es" data-bs-theme="dark">
+<html lang="es" data-bs-theme="light">
 <head>
+    <script>try{document.documentElement.setAttribute('data-bs-theme',localStorage.getItem('bf-theme')==='dark'?'dark':'light')}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Body-Fit{% endblock %}</title>
@@ -13,6 +14,7 @@
     <script src="{{ url_for('static', filename='js/navidad.js') }}"></script>
     {% if session.get('user_id') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/assistant.css') }}">{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glass-light.css') }}">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">

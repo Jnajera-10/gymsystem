@@ -36,12 +36,22 @@ class FakeSession:
 
 
 fake_db = types.SimpleNamespace(session=FakeSession())
+# Los dobles se instalan solo mientras se importa AvatarService y luego se
+# restauran, para no contaminar a los demás tests (que usan la BD real/SQLite).
+_STUBBED = ('database', 'database.db', 'database.models', 'database.models.avatar')
+_SAVED = {k: sys.modules.get(k) for k in _STUBBED}
 sys.modules['database'] = types.ModuleType('database')
 sys.modules['database.db'] = types.SimpleNamespace(db=fake_db)
 sys.modules['database.models'] = types.ModuleType('database.models')
 sys.modules['database.models.avatar'] = types.SimpleNamespace(UserAvatar=FakeRow)
 
 from services.avatar_service import AvatarService as S  # noqa: E402
+
+for _k, _v in _SAVED.items():
+    if _v is None:
+        sys.modules.pop(_k, None)
+    else:
+        sys.modules[_k] = _v
 
 
 class SanitizeTests(unittest.TestCase):

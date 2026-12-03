@@ -3,8 +3,19 @@ from datetime import timedelta
 
 
 class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-cambiame')
+    # SECRET_KEY firma las cookies de sesión: si es conocida, cualquiera puede
+    # falsificar una sesión de admin. En producción es obligatoria.
+    _secret = os.environ.get('SECRET_KEY', '')
+    if not _secret:
+        if os.environ.get('FLASK_ENV') == 'production':
+            raise RuntimeError(
+                'SECRET_KEY no está definida. Agrégala como variable de entorno '
+                'en Render (Environment) antes de arrancar en producción.'
+            )
+        _secret = 'dev-only-insecure-key'   # solo para desarrollo local
+    SECRET_KEY = _secret
     WTF_CSRF_ENABLED = True
+    WTF_CSRF_TIME_LIMIT = 8 * 60 * 60   # igual que la sesión (8 h)
 
     # DATABASE_URL debe definirse como variable de entorno en Render.
     # Nunca hardcodear credenciales en el código.

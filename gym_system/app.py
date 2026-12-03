@@ -1,12 +1,19 @@
 import os
 from flask import Flask
 from config import Config
+from flask_wtf.csrf import CSRFProtect, CSRFError
 from database.db import db
+
+# Protección CSRF global: todo POST/PUT/PATCH/DELETE exige un token válido
+# (campo oculto 'csrf_token' en formularios o header 'X-CSRFToken' en fetch;
+# base.html inyecta el header automáticamente en todos los fetch same-origin).
+csrf = CSRFProtect()
 
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     db.init_app(app)
+    csrf.init_app(app)
 
     from routes.auth_routes import auth_bp
     from routes.user_routes import user_bp
@@ -39,6 +46,10 @@ def create_app():
                telegram_bp, face_bp, assistant_bp, avatar_bp]:
         app.register_blueprint(bp)
 
+    # El webhook de Telegram lo llama Telegram (sin sesión ni token CSRF).
+    # Se protege con su propio secreto: ver routes/telegram_routes.py
+    csrf.exempt(telegram_bp)
+
     # ── Protección global: redirige al login si no hay sesión ───────────
     # Las rutas públicas permitidas son solo las de autenticación y health.
     @app.before_request
@@ -56,6 +67,19 @@ def create_app():
             return None
         if 'user_id' not in session:
             return redirect(url_for('auth.login'))
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(e):
+        from flask import request, session, redirect, url_for, flash, jsonify
+        app.logger.warning('[csrf] %s en %s %s', e.description, request.method, request.path)
+        wants_json = request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest' \
+            or request.path.startswith(('/api/', '/assistant/', '/avatar/'))
+        if wants_json:
+            return jsonify({'ok': False, 'error': 'Sesión de seguridad vencida. Recarga la página e inténtalo de nuevo.'}), 400
+        flash('Tu sesión de seguridad venció. Inténtalo de nuevo.', 'warning')
+        if 'user_id' not in session:
+            return redirect(url_for('auth.login'))
+        return redirect(request.referrer or url_for('dashboard.index'))
 
     @app.errorhandler(404)
     def not_found(e):

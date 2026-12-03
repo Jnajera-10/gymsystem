@@ -143,6 +143,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" id="formAprobar">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     <p class="mb-1">Cliente: <strong id="ap-cliente"></strong></p>
                     <p class="mb-3">Monto: <strong class="text-success" id="ap-monto"></strong></p>
@@ -175,6 +176,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" id="formRechazar">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     <p class="mb-1">Cliente: <strong id="rj-cliente"></strong></p>
                     <div class="alert alert-secondary py-2 small mb-3">

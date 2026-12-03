@@ -41,6 +41,7 @@
                             <form method="POST" action="{{ url_for('sales.delete', sid=s.id) }}"
                                   class="d-inline"
                                   onsubmit="return confirm('¿Eliminar esta venta? Esta acción no se puede deshacer.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">
                                     <i class="fas fa-trash"></i>
                                 </button>

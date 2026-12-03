@@ -16,6 +16,7 @@
             </div>
             <div class="card-body">
                 <form method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="update_info">
 
                     <div class="mb-3">
@@ -58,6 +59,7 @@
             </div>
             <div class="card-body">
                 <form method="POST" id="pw_form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="change_password">
 
                     <div class="mb-3">

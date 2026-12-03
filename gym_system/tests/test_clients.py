@@ -6,6 +6,7 @@ from database.db import db
 def client():
     app = create_app()
     app.config['TESTING'] = True
+    app.config['WTF_CSRF_ENABLED'] = False   # los tests de CSRF viven en test_csrf.py
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
     with app.test_client() as c:
         with app.app_context():

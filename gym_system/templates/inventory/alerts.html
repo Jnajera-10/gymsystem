@@ -33,6 +33,7 @@
                     <td class="text-danger fw-bold">-{{ p.min_stock - p.quantity }}</td>
                     <td>
                         <form method="POST" action="{{ url_for('inventory.add_stock', pid=p.id) }}" class="d-flex gap-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="number" name="quantity" class="form-control form-control-sm" style="width:70px" min="1" value="1">
                             <button class="btn btn-sm btn-success"><i class="fas fa-plus"></i></button>
                         </form>

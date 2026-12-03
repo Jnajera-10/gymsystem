@@ -58,6 +58,7 @@
                            class="btn btn-sm btn-outline-secondary">Editar</a>
                         <form method="POST" action="{{ url_for('membership.delete', mid=m.id) }}"
                               class="d-inline" onsubmit="return confirm('¿Desactivar esta membresía?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-outline-danger">Desactivar</button>
                         </form>
                     </td>

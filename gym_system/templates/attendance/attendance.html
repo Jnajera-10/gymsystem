@@ -38,6 +38,7 @@
 
                 {# ── Formulario de registro ─────────────────────── #}
                 <form method="POST" action="{{ url_for('attendance.register') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Cliente con membresía activa</label>
                         {% if clients %}
@@ -111,6 +112,7 @@
                                     <form method="POST"
                                           action="{{ url_for('attendance.delete', aid=a.id) }}"
                                           onsubmit="return confirm('¿Eliminar este registro?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit"
                                                 class="btn btn-sm btn-outline-danger py-0 px-1">
                                             <i class="fas fa-times"></i>

@@ -188,6 +188,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" id="formEliminar">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     <p class="mb-1">Cliente: <strong id="elim-cliente"></strong></p>
                     <p class="mb-3">

@@ -330,6 +330,7 @@
         <div class="alert alert-warning d-flex align-items-center gap-3 mb-0">
             <i class="fas fa-cash-register fa-2x text-warning"></i>
             <form method="POST" class="d-flex align-items-center gap-2 flex-wrap mb-0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <strong>Abrir caja del día:</strong>
                 <input type="number" name="opening_cash" class="form-control form-control-sm"
                        style="width:140px" placeholder="Monto base $" min="0" step="1" required>
@@ -359,6 +360,7 @@
                 {% endif %}
             </span>
             <form method="POST" class="d-flex align-items-center gap-2 mb-0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="number" name="opening_cash" class="form-control form-control-sm"
                        style="width:130px" placeholder="Corregir base" min="0" step="1">
                 <button type="submit" class="btn btn-outline-secondary btn-sm">Actualizar</button>
@@ -753,6 +755,7 @@
                     <td>
                         <form method="POST" action="{{ url_for('expenses.delete', expense_id=e.id) }}"
                               onsubmit="return confirm('¿Eliminar este egreso?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">
                                 <i class="fas fa-trash-alt"></i>
                             </button>
@@ -788,6 +791,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ url_for('expenses.create') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Descripción <span class="text-danger">*</span></label>

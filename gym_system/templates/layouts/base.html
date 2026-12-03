@@ -4,6 +4,29 @@
     <script>try{document.documentElement.setAttribute('data-bs-theme',localStorage.getItem('bf-theme')==='dark'?'dark':'light')}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+    // CSRF: añade X-CSRFToken a todo fetch same-origin que no sea GET/HEAD/OPTIONS.
+    (function () {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var token = meta ? meta.content : '';
+        var _fetch = window.fetch;
+        window.fetch = function (input, init) {
+            init = init || {};
+            var method = (init.method || (input && input.method) || 'GET').toUpperCase();
+            if (token && ['GET', 'HEAD', 'OPTIONS'].indexOf(method) === -1) {
+                var url = typeof input === 'string' ? input : (input && input.url) || '';
+                var sameOrigin = url.charAt(0) === '/' || url.indexOf(location.origin) === 0;
+                if (sameOrigin) {
+                    var h = new Headers(init.headers || (input && input.headers) || {});
+                    if (!h.has('X-CSRFToken')) h.set('X-CSRFToken', token);
+                    init.headers = h;
+                }
+            }
+            return _fetch.call(this, input, init);
+        };
+    })();
+    </script>
     <title>{% block title %}Body-Fit{% endblock %}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">

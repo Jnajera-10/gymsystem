@@ -34,6 +34,7 @@
                         <form method="POST"
                               action="{{ url_for('expenses.delete', expense_id=e.id) }}"
                               onsubmit="return confirm('¿Eliminar este egreso?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">
                                 <i class="fas fa-trash-alt"></i>
                             </button>
@@ -63,6 +64,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ url_for('expenses.create') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Descripción <span class="text-danger">*</span></label>

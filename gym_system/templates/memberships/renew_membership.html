@@ -17,6 +17,7 @@
         </div>
         {% endif %}
         <form method="POST" action="{{ url_for('payments.create') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% if client %}
             <input type="hidden" name="client_id" value="{{ client.id }}">
             {% else %}

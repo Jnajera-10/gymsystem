@@ -10,6 +10,7 @@
         {% if client.is_active %}
         <form method="POST" action="{{ url_for('clients.deactivate', client_id=client.id) }}" class="d-inline"
               onsubmit="return confirm('¿Desactivar a {{ client.full_name }}?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-outline-warning btn-sm">
                 <i class="fas fa-user-slash me-1"></i>Desactivar
             </button>
@@ -17,6 +18,7 @@
         {% else %}
         <form method="POST" action="{{ url_for('clients.delete', client_id=client.id) }}" class="d-inline"
               onsubmit="return confirm('⚠️ ELIMINAR PERMANENTEMENTE a {{ client.full_name }}?\n\nSe borrarán todos sus pagos, asistencias y notificaciones.\nSu documento quedará libre para volver a registrarse.\n\nEsta acción NO se puede deshacer.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-danger btn-sm">
                 <i class="fas fa-trash me-1"></i>Eliminar permanentemente
             </button>
@@ -139,6 +141,7 @@
                     <form method="POST" action="{{ url_for('payments.extend', payment_id=active_payment.id) }}"
                           class="d-flex align-items-center gap-2 mt-2"
                           onsubmit="return confirm('¿Modificar los días de membresía de {{ client.full_name }}?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <label class="form-label mb-0 small fw-semibold">Modificar días:</label>
                         <input type="number" name="days" class="form-control form-control-sm" style="width:90px"
                                placeholder="Ej: 5 o -3" required>
@@ -153,6 +156,7 @@
                         {% if active_payment.is_frozen %}
                         <form method="POST" action="{{ url_for('payments.unfreeze', payment_id=active_payment.id) }}" class="d-inline"
                               onsubmit="return confirm('¿Descongelar la membresía de {{ client.full_name }}? Se sumarán a la fecha de vencimiento los días que estuvo congelada.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                 <i class="fas fa-fire me-1"></i>Descongelar membresía
                             </button>
@@ -160,6 +164,7 @@
                         {% else %}
                         <form method="POST" action="{{ url_for('payments.freeze', payment_id=active_payment.id) }}" class="d-inline"
                               onsubmit="return confirm('¿Congelar la membresía de {{ client.full_name }}? (ej. lesión o accidente). Mientras esté congelada no se le descontarán días.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-info">
                                 <i class="fas fa-snowflake me-1"></i>Congelar membresía
                             </button>
@@ -175,6 +180,7 @@
                     <form method="POST" action="{{ url_for('payments.extend', payment_id=last_payment.id) }}"
                           class="d-flex align-items-center gap-2 mt-2"
                           onsubmit="return confirm('¿Modificar los días de membresía de {{ client.full_name }}?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <label class="form-label mb-0 small fw-semibold">Agregar días:</label>
                         <input type="number" name="days" class="form-control form-control-sm" style="width:90px"
                                placeholder="Ej: 30" required>

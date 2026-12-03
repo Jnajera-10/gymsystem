@@ -37,6 +37,7 @@
                         </button>
                         <form method="POST" action="{{ url_for('inventory.delete', pid=p.id) }}" class="d-inline"
                               onsubmit="return confirm('¿Eliminar este producto?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
                         </form>
                     </td>
@@ -47,6 +48,7 @@
                     <div class="modal-dialog"><div class="modal-content">
                         <div class="modal-header"><h5 class="modal-title">Agregar Stock — {{ p.name }}</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
                         <form method="POST" action="{{ url_for('inventory.add_stock', pid=p.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <div class="modal-body">
                                 <label class="form-label">Cantidad a agregar</label>
                                 <input type="number" name="quantity" class="form-control" min="1" required>
@@ -64,6 +66,7 @@
                     <div class="modal-dialog modal-lg"><div class="modal-content">
                         <div class="modal-header"><h5 class="modal-title">Editar — {{ p.name }}</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
                         <form method="POST" action="{{ url_for('inventory.edit', pid=p.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <div class="modal-body">
                                 <div class="row g-3">
                                     <div class="col-md-6"><label class="form-label">Nombre *</label><input type="text" name="name" class="form-control" value="{{ p.name }}" required></div>
@@ -96,6 +99,7 @@
     <div class="modal-dialog modal-lg"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title">Nuevo Producto</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
         <form method="POST" action="{{ url_for('inventory.create') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label">Nombre *</label><input type="text" name="name" class="form-control" required></div>

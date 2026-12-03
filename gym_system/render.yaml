@@ -11,5 +11,7 @@ services:
         value: production
       - key: SECRET_KEY
         generateValue: true
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
       - key: DATABASE_URL
         sync: false   # <-- se define manualmente en el dashboard de Render, NO en este archivo

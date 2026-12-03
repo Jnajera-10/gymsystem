@@ -424,7 +424,8 @@
         }).catch(noEngine);
     }
 
-    function noEngine() {
+    function noEngine(err) {
+        if (err && window.console) { console.error('[Personaje 3D]', err); }   // deja rastro para diagnosticar
         if (loading) { loading.remove(); }
         noGL.classList.remove('d-none');
         document.querySelectorAll('.av-toolbar, .av-poses, .av-hint').forEach(function (e) { e.classList.add('d-none'); });

@@ -47,7 +47,8 @@
             });
             if (!avatar) { wrap.style.display = 'none'; return; }
             intro();
-        }).catch(function () {
+        }).catch(function (err) {
+            if (window.console) { console.error('[Personaje 3D]', err); }   // deja rastro para diagnosticar
             wrap.style.display = 'none';           // sin WebGL o sin red: el dashboard queda igual
         });
     }

@@ -29,7 +29,36 @@ function generic(name) {
     });
 }
 let renderers = 0, contextLost = 0;
+
+/* Grafo de escena y materiales "de verdad" (a diferencia del resto, que es genérico), para que
+   traverse()/fixColors()/disposeTree() se ejecuten con materiales y texturas reales.
+   Detalle importante: en Three.js r128 una Texture NO trae `userData` (los materiales sí). */
+class Node {
+    constructor(geometry, material) {
+        this.geometry = geometry; this.material = material; this.children = []; this.userData = {};
+        this.position = generic('p'); this.rotation = generic('r'); this.scale = generic('s'); this.shadow = generic('sh'); this.target = generic('t');
+    }
+    add() { for (const c of arguments) { this.children.push(c); } return this; }
+    remove(c) { this.children = this.children.filter(x => x !== c); return this; }
+    traverse(f) { f(this); this.children.forEach(c => c && c.traverse && c.traverse(f)); }
+    getObjectByName() { return null; }
+    clone() { const n = new this.constructor(this.geometry, this.material); n.children = this.children.slice(); return n; }
+    lookAt() {} updateMatrixWorld() {} updateMatrix() {} applyMatrix4() {} getWorldPosition() { return generic('v'); }
+}
+class Mesh extends Node { get isMesh() { return true; } }
+class Light extends Node { constructor() { super(); } }      // (color, intensidad…): no son geometría/material
+class Mat {
+    constructor(o) { Object.assign(this, o || {}); this.userData = {}; for (const k of ['color', 'emissive']) { if (!this[k] || typeof this[k] !== 'object') { this[k] = generic(k); } } }   // como el Material real: siempre un objeto Color
+    get isMeshBasicMaterial() { return this.constructor.name === 'MeshBasicMaterial'; }
+    dispose() {}
+}
+const MATS = {};
+const matClass = n => MATS[n] || (MATS[n] = { [n]: class extends Mat {} }[n]);
 const THREE = new Proxy({}, { get(_, k) {
+    if (/Material$/.test(String(k))) { return matClass(String(k)); }
+    if (k === 'Mesh' || k === 'SkinnedMesh') { return Mesh; }
+    if (['Group', 'Scene', 'Points', 'Object3D', 'Line', 'LineSegments', 'Sprite'].includes(k)) { return Node; }
+    if (/Light$/.test(String(k))) { return Light; }
     if (k === 'WebGLRenderer') {
         return function () {
             renderers++;
@@ -43,7 +72,7 @@ const THREE = new Proxy({}, { get(_, k) {
         };
     }
     if (k === 'Clock') { return function () { return { getDelta: () => 0.016, getElapsedTime: () => 1 }; }; }
-    if (k === 'CanvasTexture') { return function () { return { userData: {}, dispose() { global.__texDisposed = (global.__texDisposed || 0) + 1; } }; }; }
+    if (k === 'CanvasTexture') { return function () { return { dispose() { global.__texDisposed = (global.__texDisposed || 0) + 1; } }; }; }   // sin userData (r128)
     return generic(String(k));
 } });
 

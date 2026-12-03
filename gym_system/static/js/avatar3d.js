@@ -51,7 +51,9 @@
                 m.userData.lin = true;
                 if (m.color) { m.color.convertSRGBToLinear(); }
                 if (m.emissive) { m.emissive.convertSRGBToLinear(); }
-                if (m.map && !m.map.userData.srgb) {
+                // En Three r128 una Texture no trae `userData`: se crea aquí (ver bug de las texturas de la plataforma)
+                if (m.map && !(m.map.userData && m.map.userData.srgb)) {
+                    m.map.userData = m.map.userData || {};
                     m.map.userData.srgb = true;
                     m.map.encoding = T.sRGBEncoding;
                     m.map.needsUpdate = true;

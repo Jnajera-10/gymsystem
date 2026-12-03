@@ -1,0 +1,641 @@
+/* ══════════════════════════════════════════════════════════════════
+   💧 LIQUID GLASS — Body-Fit
+   Capa visual global. No toca lógica ni HTML de las pantallas:
+   se carga después de main.css / temas y sobreescribe solo aspecto.
+   Para desactivarlo: quitar el <link> de glass.css en base.html.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Tokens ──────────────────────────────────────────────────── */
+:root {
+    --lg-accent:      #ff5a2b;
+    --lg-accent-2:    #ff8a4c;
+
+    --lg-fill:        rgba(255, 255, 255, 0.07);
+    --lg-fill-strong: rgba(255, 255, 255, 0.12);
+    --lg-fill-deep:   rgba(14, 15, 22, 0.52);
+    --lg-stroke:      rgba(255, 255, 255, 0.16);
+
+    --lg-blur:        22px;
+    --lg-blur-lg:     34px;
+    --lg-sat:         170%;
+
+    --lg-radius:      22px;
+    --lg-radius-sm:   14px;
+
+    /* Reflejos de borde: luz arriba-izquierda, rebote abajo-derecha */
+    --lg-rim:
+        inset 0  1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+        inset  1px 0 0 rgba(255, 255, 255, 0.10),
+        inset -1px 0 0 rgba(255, 255, 255, 0.05);
+    --lg-drop:        0 10px 34px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.25);
+
+    --nav-h: 64px;                 /* lo ajusta glass.js con la altura real */
+
+    /* Tinte de temporada (Navidad / Halloween lo cambian abajo) */
+    --lg-tint: rgba(255, 90, 43, 0.00);
+}
+html.hw { --lg-tint: rgba(107, 47, 179, 0.30); --lg-accent: #ff7a1a; }
+html.xm { --lg-tint: rgba(30, 107, 58, 0.28);  --lg-accent: #e0443f; }
+
+/* Bootstrap en modo oscuro: formularios, tablas, modales y textos
+   se adaptan solos; abajo solo afinamos para el cristal. */
+html[data-bs-theme="dark"] {
+    --bs-body-color:        #e8ecf6;
+    --bs-body-bg:           #090a0f;
+    --bs-border-color:      rgba(255, 255, 255, 0.14);
+    --bs-secondary-bg:      rgba(255, 255, 255, 0.07);
+    --bs-tertiary-bg:       rgba(255, 255, 255, 0.05);
+    --bs-secondary-color:   rgba(232, 236, 246, 0.62);
+    --bs-emphasis-color:    #ffffff;
+    color-scheme: dark;
+}
+
+/* ── 2. Fondo: manchas de color flotando detrás del cristal ─────── */
+html { background: #07080d; }
+
+html body,
+html.hw body,
+html.xm body {
+    background: transparent !important;
+    min-height: 100vh;
+    color: var(--bs-body-color);
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(38% 34% at 14% 18%, rgba(255, 90, 43, 0.50), transparent 70%),
+        radial-gradient(34% 32% at 84% 14%, rgba(56, 120, 255, 0.42), transparent 70%),
+        radial-gradient(40% 36% at 76% 86%, rgba(168, 85, 247, 0.38), transparent 70%),
+        radial-gradient(34% 30% at 22% 82%, rgba(20, 200, 170, 0.28), transparent 70%),
+        linear-gradient(var(--lg-tint), var(--lg-tint));
+    filter: blur(30px) saturate(130%);
+    animation: lg-drift 38s ease-in-out infinite alternate;
+    will-change: transform;
+}
+@keyframes lg-drift {
+    0%   { transform: translate3d(0, 0, 0)        rotate(0deg)  scale(1);    }
+    50%  { transform: translate3d(3%, -2%, 0)     rotate(6deg)  scale(1.08); }
+    100% { transform: translate3d(-3%, 3%, 0)     rotate(-5deg) scale(1.03); }
+}
+
+/* ── 3. Navbar (cristal fijo arriba) ────────────────────────────── */
+html body .navbar.bg-dark,
+html.hw body .navbar.bg-dark,
+html.xm body .navbar.bg-dark {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03)),
+        var(--lg-tint) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    border-bottom: 1px solid var(--lg-stroke);
+    box-shadow: var(--lg-rim), 0 6px 26px rgba(0, 0, 0, 0.30);
+}
+.navbar .btn-outline-light,
+.navbar .btn-outline-warning,
+.navbar .btn-outline-success {
+    border-color: var(--lg-stroke);
+    background: var(--lg-fill);
+}
+#colombiaTime { font-variant-numeric: tabular-nums; opacity: .85; }
+
+/* ── 4. Sidebar ─────────────────────────────────────────────────── */
+html body .sidebar.bg-dark,
+html.hw body .sidebar.bg-dark,
+html.xm body .sidebar.bg-dark {
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 60%),
+        var(--lg-tint) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    border-right: 1px solid var(--lg-stroke);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05), 8px 0 30px rgba(0, 0, 0, 0.22);
+}
+@media (min-width: 768px) {
+    html body .sidebar {
+        position: sticky;
+        top: var(--nav-h);
+        align-self: flex-start;
+        height: calc(100vh - var(--nav-h));
+        height: calc(100dvh - var(--nav-h));
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    }
+}
+
+.sidebar .nav-link {
+    position: relative;
+    border-radius: var(--lg-radius-sm);
+    border: 1px solid transparent;
+    transition: background .25s ease, border-color .25s ease,
+                transform .25s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s ease;
+}
+html body .sidebar .nav-link:hover {
+    background: var(--lg-fill-strong);
+    border-color: var(--lg-stroke);
+    box-shadow: var(--lg-rim);
+    transform: translateX(3px);
+}
+html body .sidebar .nav-link.active {
+    background:
+        linear-gradient(135deg, rgba(255, 138, 76, 0.34), rgba(255, 90, 43, 0.14));
+    border-color: rgba(255, 138, 76, 0.42);
+    box-shadow: var(--lg-rim), 0 4px 18px rgba(255, 90, 43, 0.22);
+}
+.sidebar hr { opacity: .25; }
+
+/* Overlay móvil con desenfoque */
+.sidebar-overlay {
+    -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+    background: rgba(5, 6, 10, 0.45) !important;
+}
+
+/* ── 5. Footer ──────────────────────────────────────────────────── */
+html body footer.bg-dark {
+    background: linear-gradient(0deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur));
+            backdrop-filter: blur(var(--lg-blur));
+    border-top: 1px solid var(--lg-stroke);
+    color: rgba(232, 236, 246, 0.7) !important;
+}
+
+/* ── 6. Cards: la pieza central del cristal ─────────────────────── */
+html body .card {
+    position: relative;
+    border-radius: var(--lg-radius);
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    box-shadow: var(--lg-rim), var(--lg-drop);
+    color: var(--bs-body-color);
+    transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease;
+}
+/* Solo las que no traen su propio bg-* / border-* (para no perder el tinte semántico) */
+html body .card:not([class*="bg-"]) {
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06)) !important;
+}
+/* Cards con tinte semántico (p. ej. "Próximas a vencer"): cristal teñido */
+html body .card.bg-warning { background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), rgba(255, 193, 7, 0.16) !important; }
+html body .card.bg-danger  { background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), rgba(220, 53, 69, 0.20) !important; }
+html body .card.bg-success { background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), rgba(25, 135, 84, 0.20) !important; }
+html body .card.bg-info    { background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), rgba(13, 202, 240, 0.16) !important; }
+html body .card.bg-primary { background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), rgba(13, 110, 253, 0.20) !important; }
+html body .card:not([class*="border-"]) {
+    border-color: var(--lg-stroke) !important;
+}
+html body .card[class*="border-"] { border-width: 1px; }
+
+html body .card-header,
+html body .card-footer {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    color: var(--bs-body-color);
+    border-radius: var(--lg-radius) var(--lg-radius) 0 0;
+}
+html body .card-footer { border-radius: 0 0 var(--lg-radius) var(--lg-radius); }
+
+/* Borde "líquido": degradado de luz en el contorno */
+.card::after,
+.modal-content::after,
+#bf-ai-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(145deg,
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(255, 255, 255, 0.05) 28%,
+        rgba(255, 255, 255, 0.00) 60%,
+        rgba(255, 255, 255, 0.22) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Brillo que sigue al puntero (glass.js fija --mx / --my) */
+.card::before,
+.btn::before,
+.quick-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .35s ease;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.16), transparent 62%);
+}
+.card:hover::before,
+.btn:hover::before,
+.quick-btn:hover::before { opacity: 1; }
+
+.stat-card:hover,
+a:hover > .card { transform: translateY(-4px) scale(1.012); }
+
+/* Evita que un dropdown/autocompletado quede tapado por la card siguiente */
+.card:focus-within,
+.card:has(.dropdown-menu.show) { z-index: 5; }
+
+/* Colores semánticos más vivos sobre fondo oscuro (el dashboard conserva los suyos) */
+html body .text-success { color: #4be08a !important; }
+html body .text-primary { color: #6ea8ff !important; }
+html body .text-info    { color: #5ad8f5 !important; }
+html body .text-warning { color: #ffc24d !important; }
+html body .text-danger  { color: #ff6b78 !important; }
+html body a:not([class]) { color: #8ab8ff; }
+
+/* Texto auxiliar legible sobre cristal */
+html body .text-muted,
+html body .card .text-muted { color: rgba(214, 222, 240, 0.62) !important; }
+html body h1, html body h2, html body h3, html body h4, html body h5, html body h6 { color: #f4f6fb; }
+html.hw body main h4, html.xm body main h4 { color: #f4f6fb; }
+html.hw body main h4 > i { color: var(--lg-accent-2); }
+html.xm body main h4 > i { color: #ff8f8a; }
+
+/* ── 7. Botones ─────────────────────────────────────────────────── */
+.btn {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s ease,
+                background-color .25s ease, border-color .25s ease, color .2s ease;
+}
+.btn:hover  { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(.97); }
+.btn-sm     { border-radius: 10px; }
+
+/* Botones sólidos: brillo de gota (gloss) + borde de luz */
+.btn:not([class*="btn-outline"]):not(.btn-link):not(.btn-close):not(.btn-toggle-pass) {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 55%);
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: var(--lg-rim), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+/* Botones de contorno: cristal al pasar el mouse */
+.btn[class*="btn-outline"] {
+    -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+.btn[class*="btn-outline"]:hover { box-shadow: var(--lg-rim), 0 6px 18px rgba(0, 0, 0, 0.25); }
+/* Botones de contorno: colores claros que se leen sobre cristal oscuro */
+.btn-outline-primary   { --bs-btn-color:#8ab8ff; --bs-btn-border-color:rgba(138,184,255,.55); --bs-btn-hover-bg:rgba(37,117,252,.55);  --bs-btn-hover-border-color:rgba(138,184,255,.8); --bs-btn-hover-color:#fff; --bs-btn-active-bg:rgba(37,117,252,.7); --bs-btn-active-color:#fff; }
+.btn-outline-secondary { --bs-btn-color:rgba(236,240,250,.85); --bs-btn-border-color:rgba(255,255,255,.3); --bs-btn-hover-bg:rgba(255,255,255,.16); --bs-btn-hover-border-color:rgba(255,255,255,.5); --bs-btn-hover-color:#fff; --bs-btn-active-bg:rgba(255,255,255,.22); --bs-btn-active-color:#fff; }
+.btn-outline-success   { --bs-btn-color:#5ee89a; --bs-btn-border-color:rgba(94,232,154,.55);  --bs-btn-hover-bg:rgba(25,170,90,.55);   --bs-btn-hover-border-color:rgba(94,232,154,.8);  --bs-btn-hover-color:#fff; --bs-btn-active-bg:rgba(25,170,90,.7); --bs-btn-active-color:#fff; }
+.btn-outline-danger    { --bs-btn-color:#ff7c88; --bs-btn-border-color:rgba(255,124,136,.55); --bs-btn-hover-bg:rgba(225,50,65,.55);   --bs-btn-hover-border-color:rgba(255,124,136,.8); --bs-btn-hover-color:#fff; --bs-btn-active-bg:rgba(225,50,65,.7); --bs-btn-active-color:#fff; }
+.btn-outline-warning   { --bs-btn-color:#ffc84d; --bs-btn-border-color:rgba(255,200,77,.55);  --bs-btn-hover-bg:rgba(255,168,38,.6);   --bs-btn-hover-border-color:rgba(255,200,77,.8);  --bs-btn-hover-color:#1a1200; --bs-btn-active-bg:rgba(255,168,38,.75); --bs-btn-active-color:#1a1200; }
+.btn-outline-info      { --bs-btn-color:#6ee0f7; --bs-btn-border-color:rgba(110,224,247,.55); --bs-btn-hover-bg:rgba(30,190,230,.55);  --bs-btn-hover-border-color:rgba(110,224,247,.8); --bs-btn-hover-color:#001317; --bs-btn-active-bg:rgba(30,190,230,.7); --bs-btn-active-color:#001317; }
+.btn-outline-light     { --bs-btn-color:#fff; --bs-btn-border-color:rgba(255,255,255,.4); --bs-btn-hover-bg:rgba(255,255,255,.2); --bs-btn-hover-color:#fff; }
+.btn-link { color: #8ab8ff; }
+.btn-primary   { --bs-btn-bg: rgba(37, 117, 252, .78);  --bs-btn-hover-bg: rgba(60, 135, 255, .9);  --bs-btn-border-color: rgba(120,170,255,.5); }
+.btn-success   { --bs-btn-bg: rgba(25, 170, 90, .78);   --bs-btn-hover-bg: rgba(40, 190, 108, .9);  --bs-btn-border-color: rgba(110,230,160,.5); }
+.btn-danger    { --bs-btn-bg: rgba(225, 50, 65, .80);   --bs-btn-hover-bg: rgba(240, 70, 85, .92);  --bs-btn-border-color: rgba(255,130,140,.5); }
+.btn-warning   { --bs-btn-bg: rgba(255, 168, 38, .86);  --bs-btn-hover-bg: rgba(255, 184, 70, .95); --bs-btn-border-color: rgba(255,214,140,.6); }
+.btn-info      { --bs-btn-bg: rgba(30, 190, 230, .80);  --bs-btn-hover-bg: rgba(60, 205, 240, .92); --bs-btn-border-color: rgba(140,230,250,.5); }
+.btn-secondary { --bs-btn-bg: rgba(255, 255, 255, .14); --bs-btn-hover-bg: rgba(255,255,255,.22);  --bs-btn-border-color: rgba(255,255,255,.28); --bs-btn-color:#fff; --bs-btn-hover-color:#fff; }
+.btn-dark      { --bs-btn-bg: rgba(10, 11, 16, .62);    --bs-btn-hover-bg: rgba(10,11,16,.78);      --bs-btn-border-color: rgba(255,255,255,.22); --bs-btn-color:#fff; --bs-btn-hover-color:#fff; }
+.btn-light     { --bs-btn-bg: rgba(255, 255, 255, .85); --bs-btn-hover-bg: #fff; }
+.btn-close     { filter: invert(1) grayscale(1) brightness(1.6); opacity: .7; }
+
+/* ── 8. Formularios ─────────────────────────────────────────────── */
+html body .form-control,
+html body .form-select,
+html body .input-group-text {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--lg-radius-sm);
+    color: #f1f4fb;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+html body .input-group > .form-control:not(:last-child),
+html body .input-group > .form-select:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+html body .input-group > .form-control:not(:first-child),
+html body .input-group > .form-select:not(:first-child),
+html body .input-group > .input-group-text:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+html body .input-group > .input-group-text:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+html body .form-control::placeholder { color: rgba(220, 228, 245, 0.38); }
+html body .form-control:focus,
+html body .form-select:focus {
+    background-color: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 138, 76, 0.75);
+    box-shadow: 0 0 0 .22rem rgba(255, 90, 43, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    color: #fff;
+}
+html body .form-control:disabled,
+html body .form-control[readonly],
+html body .form-select:disabled { background-color: rgba(255, 255, 255, 0.03); opacity: .7; }
+.form-select option,
+.form-select optgroup { background: #14151c; color: #f1f4fb; }
+.form-label { color: rgba(232, 236, 246, 0.82); }
+.form-check-input { background-color: rgba(255,255,255,.08); border-color: rgba(255,255,255,.3); }
+.form-check-input:checked { background-color: var(--lg-accent); border-color: var(--lg-accent); }
+.form-text { color: rgba(214, 222, 240, 0.5); }
+input:-webkit-autofill {
+    -webkit-text-fill-color: #f1f4fb;
+    transition: background-color 9999s ease-in-out 0s;
+    box-shadow: inset 0 0 0 1000px rgba(40, 42, 56, .9);
+}
+
+/* ── 9. Tablas (transparentes sobre la card de cristal) ─────────── */
+html body .table,
+html body .table-dark,
+html body .table-light {
+    --bs-table-color:         #e6eaf4;
+    --bs-table-bg:            transparent;
+    --bs-table-border-color:  rgba(255, 255, 255, 0.10);
+    --bs-table-striped-bg:    rgba(255, 255, 255, 0.04);
+    --bs-table-striped-color: #e6eaf4;
+    --bs-table-hover-bg:      rgba(255, 255, 255, 0.08);
+    --bs-table-hover-color:   #fff;
+    color: #e6eaf4;
+}
+html body .table-dark,
+html body .table-light,
+html body thead.table-dark,
+html body thead.table-light,
+html body .table > thead.table-dark > tr > *,
+html body .table > thead.table-light > tr > * {
+    --bs-table-bg: rgba(255, 255, 255, 0.09);
+    --bs-table-color: #f4f6fb;
+    color: #f4f6fb;
+}
+html body .table th { color: rgba(232, 236, 246, 0.78); font-weight: 600; }
+html body .table-hover > tbody > tr { transition: background-color .2s ease; }
+html body .table-responsive { border-radius: var(--lg-radius-sm); }
+/* Filas con estado (inventario) mantienen su señal pero en cristal */
+html body .low-stock    { background: rgba(255, 193, 7, 0.14) !important; }
+html body .out-of-stock { background: rgba(220, 53, 69, 0.18) !important; }
+html body .client-row:hover { background: rgba(255, 255, 255, 0.09) !important; }
+
+/* ── 10. Alertas, badges, listas, paginación, tabs ──────────────── */
+html body .alert {
+    border-radius: var(--lg-radius-sm);
+    border-width: 1px;
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+            backdrop-filter: blur(14px) saturate(150%);
+    background-color: color-mix(in srgb, var(--bs-alert-bg, #222) 55%, transparent);
+    box-shadow: var(--lg-rim), 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+html body .alert-success { --bs-alert-color:#a6f3c6; --bs-alert-border-color:rgba(94,232,154,.45); }
+html body .alert-danger  { --bs-alert-color:#ffc2c8; --bs-alert-border-color:rgba(255,124,136,.45); }
+html body .alert-warning { --bs-alert-color:#ffe2a0; --bs-alert-border-color:rgba(255,200,77,.45); }
+html body .alert-info    { --bs-alert-color:#b4ecf9; --bs-alert-border-color:rgba(110,224,247,.45); }
+html body .alert-primary { --bs-alert-color:#c3d8ff; --bs-alert-border-color:rgba(138,184,255,.45); }
+.badge { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+
+.list-group-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: var(--bs-body-color);
+}
+.list-group-item-action:hover { background: rgba(255, 255, 255, 0.11); }
+
+.page-link {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #e6eaf4;
+}
+.page-link:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.page-item.active .page-link { background: var(--lg-accent); border-color: var(--lg-accent); }
+.page-item.disabled .page-link { background: rgba(255, 255, 255, 0.03); color: rgba(255,255,255,.35); }
+
+.nav-tabs { border-bottom-color: rgba(255, 255, 255, 0.14); }
+.nav-tabs .nav-link.active,
+.nav-pills .nav-link.active {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--lg-stroke);
+    color: #fff;
+    box-shadow: var(--lg-rim);
+}
+
+hr { border-color: rgba(255, 255, 255, 0.18); opacity: 1; }
+
+/* ── 11. Dropdowns, modales, popovers, tooltips ─────────────────── */
+html body .dropdown-menu {
+    background: var(--lg-fill-deep);
+    -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+    border: 1px solid var(--lg-stroke);
+    border-radius: 18px;
+    padding: .4rem;
+    box-shadow: var(--lg-rim), 0 18px 50px rgba(0, 0, 0, 0.5);
+    --bs-dropdown-link-color: #e8ecf6;
+    --bs-dropdown-link-hover-bg: rgba(255, 255, 255, 0.14);
+    --bs-dropdown-link-hover-color: #fff;
+    --bs-dropdown-divider-bg: rgba(255, 255, 255, 0.14);
+    animation: lg-pop .22s cubic-bezier(.34, 1.4, .64, 1);
+}
+/* Un backdrop-filter dentro de otro (navbar) no "ve" la página de atrás: más opaco aquí */
+html body .navbar .dropdown-menu { background: rgba(20, 21, 30, 0.90); }
+.dropdown-item { border-radius: 12px; }
+.dropdown-item.text-danger:hover { background: rgba(220, 53, 69, .22); }
+@keyframes lg-pop {
+    from { opacity: 0; transform: translateY(-6px) scale(.96); }
+    to   { opacity: 1; transform: none; }
+}
+
+html body .modal { --bs-modal-color: var(--bs-body-color); }
+html body .modal-content {
+    position: relative;
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)),
+        var(--lg-fill-deep);
+    -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+    border: 1px solid var(--lg-stroke);
+    border-radius: 26px;
+    box-shadow: var(--lg-rim), 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+.modal.fade .modal-dialog { transition: transform .4s cubic-bezier(.34, 1.4, .64, 1), opacity .3s; transform: translateY(14px) scale(.96); }
+.modal.show .modal-dialog { transform: none; }
+.modal-header, .modal-footer { border-color: rgba(255, 255, 255, 0.12); }
+.modal-backdrop {
+    --bs-backdrop-bg: #05060a;
+    --bs-backdrop-opacity: .45;
+    -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+}
+
+.tooltip { --bs-tooltip-bg: rgba(20, 21, 28, .85); }
+.popover { --bs-popover-bg: rgba(20, 21, 28, .8); --bs-popover-border-color: var(--lg-stroke);
+           -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+
+/* Autocompletado de cliente (pagos) */
+html body .client-dropdown {
+    background: var(--lg-fill-deep) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+    border: 1px solid var(--lg-stroke) !important;
+    border-radius: 0 0 16px 16px !important;
+    color: #f1f4fb;
+}
+html body .client-dropdown .client-opt { border-bottom-color: rgba(255, 255, 255, 0.08) !important; }
+html body .client-dropdown .client-opt:hover,
+html body .client-dropdown .client-opt.active { background: rgba(255, 138, 76, 0.35) !important; }
+html body .client-dropdown .client-opt-empty { color: rgba(255, 255, 255, 0.5) !important; }
+
+/* Utilidades de Bootstrap con fondo claro que quedarían "lavadas" */
+html body .bg-light,
+html body .bg-white { background: var(--lg-fill) !important; color: var(--bs-body-color) !important; }
+html body .border { border-color: rgba(255, 255, 255, 0.14) !important; }
+
+/* ── 12. Dashboard: banner y accesos rápidos ────────────────────── */
+html body .welcome-banner {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 60%),
+        linear-gradient(120deg, rgba(255, 90, 43, 0.18), transparent 55%);
+    -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+    border: 1px solid var(--lg-stroke);
+    border-radius: 28px;
+    box-shadow: var(--lg-rim), var(--lg-drop);
+}
+html body .welcome-sub,
+html body .welcome-date-text { color: rgba(214, 222, 240, 0.7); }
+html body .quick-btn {
+    position: relative;
+    overflow: hidden;
+    background: var(--lg-fill);
+    border: 1px solid var(--lg-stroke);
+    color: #e8ecf6;
+    border-radius: 14px;
+    -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+    box-shadow: var(--lg-rim);
+    transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), background .25s, border-color .25s, color .2s;
+}
+html body .quick-btn:hover {
+    background: rgba(255, 138, 76, 0.22);
+    border-color: rgba(255, 138, 76, 0.55);
+    color: #fff;
+    transform: translateY(-3px) scale(1.03);
+}
+html body .welcome-role-badge {
+    background: rgba(255, 138, 76, 0.16);
+    border-color: rgba(255, 138, 76, 0.4);
+    box-shadow: var(--lg-rim);
+}
+
+/* ── 13. Asistente flotante (Salo) ──────────────────────────────── */
+#bf-ai-fab {
+    background: rgba(13, 13, 13, 0.55);
+    -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+}
+html body #bf-ai-panel {
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03)),
+        var(--lg-fill-deep);
+    -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+            backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat));
+    border: 1px solid var(--lg-stroke);
+    border-radius: 26px;
+    box-shadow: var(--lg-rim), 0 26px 70px rgba(0, 0, 0, 0.55);
+}
+#bf-ai-panel .bf-head { background: rgba(255, 255, 255, 0.07); border-bottom: 1px solid rgba(255, 255, 255, 0.10); }
+#bf-ai-panel .bf-msgs,
+#bf-ai-panel .bf-chips { background: transparent; }
+#bf-ai-panel .bf-m.bot { background: rgba(255, 255, 255, 0.12); color: #f1f4fb; box-shadow: var(--lg-rim); }
+#bf-ai-panel .bf-m.me  { background: linear-gradient(135deg, rgba(255,138,76,.92), rgba(255,90,10,.92)); box-shadow: var(--lg-rim); }
+#bf-ai-panel .bf-m.err { background: rgba(220, 53, 69, 0.28); color: #ffd5d9; }
+#bf-ai-panel .bf-card  { background: rgba(255, 255, 255, 0.08); color: #f1f4fb; border-color: rgba(255, 138, 76, .6); }
+#bf-ai-panel .bf-card h6 { color: #ffb48a; }
+#bf-ai-panel .bf-card .no { background: rgba(255, 255, 255, 0.18); color: #fff; }
+#bf-ai-panel .bf-form { background: rgba(255, 255, 255, 0.05); border-top-color: rgba(255, 255, 255, 0.10); }
+#bf-ai-panel .bf-form input { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+#bf-ai-panel .bf-chips span { background: rgba(255, 255, 255, 0.08); color: #ffb48a; }
+#bf-ai-panel .bf-mlist { background: rgba(20, 21, 28, 0.7); border-bottom-color: rgba(255, 255, 255, .1); }
+#bf-ai-panel .bf-mrow { color: #e8ecf6; border-bottom-color: rgba(255, 255, 255, .06); }
+#bf-ai-panel .bf-mrow:hover { background: rgba(255, 255, 255, 0.10); }
+#bf-ai-panel .bf-mrow.on { background: rgba(34, 197, 94, .25); color: #b6f5cc; }
+#bf-ai-panel .bf-mempty { color: rgba(255, 255, 255, .55); }
+#bf-ai-panel .bf-typing { color: rgba(255, 255, 255, .6); }
+
+/* ── 14. Login (pantalla independiente) ─────────────────────────── */
+.login-card {
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat)) !important;
+            backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-sat)) !important;
+    border: 1px solid var(--lg-stroke) !important;
+    border-radius: 30px !important;
+    box-shadow: var(--lg-rim), 0 30px 90px rgba(0, 0, 0, 0.6) !important;
+}
+.login-card .card-header-custom,
+.login-card .card-footer-custom { background: rgba(255, 255, 255, 0.04) !important; }
+.login-card .form-control { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); }
+.bg-floor {
+    background:
+        radial-gradient(40% 36% at 18% 22%, rgba(255, 90, 43, 0.45), transparent 70%),
+        radial-gradient(36% 34% at 82% 18%, rgba(56, 120, 255, 0.36), transparent 70%),
+        radial-gradient(42% 38% at 70% 88%, rgba(168, 85, 247, 0.34), transparent 70%),
+        radial-gradient(34% 30% at 20% 86%, rgba(20, 200, 170, 0.22), transparent 70%),
+        linear-gradient(180deg, #050506, #0a0a0d) !important;
+}
+body.lg-login::before { display: none; }
+
+/* ── 15. Scrollbars ─────────────────────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); background-clip: padding-box; }
+::selection { background: rgba(255, 138, 76, 0.45); color: #fff; }
+
+/* ── 16. Respaldos y accesibilidad ──────────────────────────────── */
+/* Navegadores sin backdrop-filter: más opacidad para que siga legible */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html body .navbar.bg-dark, html body .sidebar.bg-dark, html body footer.bg-dark { background: rgba(20, 21, 30, .96) !important; }
+    html body .card:not([class*="bg-"]) { background: rgba(28, 30, 42, .94) !important; }
+    html body .dropdown-menu, html body .modal-content, html body #bf-ai-panel { background: rgb(24, 25, 34); }
+}
+/* Pide menos transparencia (ajuste del sistema operativo) */
+@media (prefers-reduced-transparency: reduce) {
+    html body .navbar.bg-dark, html body .sidebar.bg-dark, html body footer.bg-dark { background: rgba(20, 21, 30, .96) !important; }
+    html body .card:not([class*="bg-"]) { background: rgba(28, 30, 42, .94) !important; }
+    html body .dropdown-menu, html body .modal-content, html body #bf-ai-panel { background: rgb(24, 25, 34); }
+    * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* Sin animaciones si el usuario lo pide */
+@media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
+    .card, .btn, .quick-btn, .sidebar .nav-link, .dropdown-menu { transition: none !important; animation: none !important; }
+}
+/* Móvil: menos desenfoque = mejor rendimiento */
+@media (max-width: 767.98px) {
+    :root { --lg-blur: 16px; --lg-blur-lg: 22px; }
+    body::before { filter: blur(20px); animation-duration: 60s; }
+    html body .card { border-radius: 18px; }
+}
+
+/* ── 17. Impresión: recibos y facturas sin cristal ──────────────── */
+@media print {
+    html, html body { background: #fff !important; color: #000 !important; }
+    body::before, .card::before, .card::after { display: none !important; }
+    html body .card, html body .modal-content {
+        background: #fff !important; color: #000 !important;
+        -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important;
+        border-color: #ccc !important;
+    }
+    html body .table, html body .table-dark, html body .table-light { --bs-table-color: #000; color: #000; }
+    html body h1, html body h2, html body h3, html body h4, html body h5, html body h6,
+    html body .text-muted { color: #000 !important; }
+}

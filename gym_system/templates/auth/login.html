@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -362,12 +362,13 @@
             .dumbbell-icon { font-size: 2.6rem; }
         }
     </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/halloween.css') }}">
     <script src="{{ url_for('static', filename='js/halloween.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/navidad.css') }}">
     <script src="{{ url_for('static', filename='js/navidad.js') }}"></script>
 </head>
-<body>
+<body class="lg-login">
     <!-- Franja de seguridad top -->
     <div class="top-stripe"></div>
 

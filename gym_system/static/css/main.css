@@ -38,10 +38,17 @@ body {
         z-index: 1050;
         width: 260px;
         min-width: 260px;
-        min-height: 100dvh;
+        /* Altura fija = alto de la pantalla, para que el scroll interno funcione */
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
         transform: translateX(-100%);
         transition: transform 0.3s ease;
         overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .sidebar.sidebar-open {

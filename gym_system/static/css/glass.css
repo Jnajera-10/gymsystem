@@ -639,3 +639,26 @@ body.lg-login::before { display: none; }
     html body h1, html body h2, html body h3, html body h4, html body h5, html body h6,
     html body .text-muted { color: #000 !important; }
 }
+
+/* ── 18. Correcciones tras auditar todas las pantallas ──────────── */
+/* Check-in facial: caja de estado con fondo inline claro */
+html body #statusBox {
+    background: var(--lg-fill) !important;
+    border: 1px solid var(--lg-stroke);
+    box-shadow: var(--lg-rim);
+}
+
+/* El <main> es hijo flex: sin min-width:0 una tabla ancha lo estira más que la pantalla */
+main { min-width: 0; }
+html body { overflow-x: clip; }     /* "clip" no rompe el sticky de navbar/sidebar */
+
+/* Móvil: las tablas anchas se desplazan dentro de su tarjeta en vez de ensanchar la página */
+@media (max-width: 767.98px) {
+    main .card:has(table),
+    main .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    main .card:has(table) > .card-body:has(> table) { overflow-x: auto; }
+}
+
+/* Cámara del check-in: el <video> trae width="420" fijo; que no pase del ancho de pantalla */
+main .position-relative.d-inline-block { max-width: 100%; }
+main #video { max-width: 100%; height: auto; aspect-ratio: 1 / 1; }

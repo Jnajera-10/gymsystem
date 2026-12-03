@@ -72,6 +72,14 @@
                                 Desactivar
                             </button>
                         </form>
+                        <form method="POST" action="{{ url_for('passkey.admin_revoke', user_id=u.id) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('¿Revocar los dispositivos de huella / Face ID de {{ u.username }}? Podrá seguir entrando con su contraseña.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-secondary" title="Revocar huella / Face ID registrados">
+                                <i class="fas fa-fingerprint"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 {% endfor %}

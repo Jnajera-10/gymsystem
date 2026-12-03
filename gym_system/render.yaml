@@ -13,5 +13,9 @@ services:
         generateValue: true
       - key: TELEGRAM_WEBHOOK_SECRET
         sync: false
+      - key: WEBAUTHN_RP_ID
+        sync: false   # ej. gymsystem.onrender.com (sin https://)
+      - key: WEBAUTHN_ORIGIN
+        sync: false   # ej. https://gymsystem.onrender.com
       - key: DATABASE_URL
         sync: false   # <-- se define manualmente en el dashboard de Render, NO en este archivo

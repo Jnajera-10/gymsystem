@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" data-bs-theme="dark">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar Sesión - Body-Fit</title>
@@ -299,6 +300,16 @@
             border-color: rgba(255,138,76,0.5);
         }
         .btn-login:active { transform: translateY(0); }
+        .passkey-sep { display:flex; align-items:center; gap:.75rem; margin:1.1rem 0 .9rem; color:#8a8a8a; font-size:.8rem; }
+        .passkey-sep::before, .passkey-sep::after { content:''; flex:1; height:1px; background:rgba(255,255,255,.12); }
+        .btn-passkey {
+            width:100%; display:flex; align-items:center; justify-content:center; gap:.6rem;
+            padding:.8rem 1rem; border-radius:12px; cursor:pointer; font-weight:600;
+            color:#ff5a2b; background:transparent; border:1.5px solid #ff5a2b; transition:all .2s;
+        }
+        .btn-passkey:hover { background:rgba(255,90,43,.12); }
+        .btn-passkey:disabled { opacity:.6; cursor:not-allowed; }
+        .passkey-msg { margin-top:.6rem; font-size:.82rem; color:#ff8a8a; text-align:center; min-height:1.1em; }
         .btn-login:disabled {
             opacity: 0.6;
             cursor: not-allowed;
@@ -460,6 +471,16 @@
                         <span id="loginText">Iniciar sesión</span>
                     </button>
                 </form>
+
+                <!-- Acceso con huella / Face ID (passkey): solo se muestra si el navegador lo soporta -->
+                <div id="passkeyBox" style="display:none">
+                    <div class="passkey-sep"><span>o</span></div>
+                    <button type="button" class="btn-passkey" id="passkeyBtn">
+                        <i class="fas fa-fingerprint" id="passkeyIcon"></i>
+                        <span id="passkeyText">Entrar con huella / Face ID</span>
+                    </button>
+                    <div class="passkey-msg" id="passkeyMsg" role="alert"></div>
+                </div>
             </div>
 
             <!-- Footer de la card -->
@@ -478,7 +499,28 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/passkey.js') }}"></script>
     <script>
+        (function () {
+            if (!window.Passkey || !Passkey.supported) return;
+            var box = document.getElementById('passkeyBox'), btn = document.getElementById('passkeyBtn'),
+                msg = document.getElementById('passkeyMsg'), txt = document.getElementById('passkeyText'),
+                icon = document.getElementById('passkeyIcon');
+            box.style.display = 'block';
+            btn.addEventListener('click', function () {
+                msg.textContent = '';
+                btn.disabled = true; txt.textContent = 'Verificando...';
+                icon.className = 'fas fa-spinner fa-spin';
+                Passkey.login().then(function (res) {
+                    window.location.href = res.redirect;
+                }).catch(function (err) {
+                    msg.textContent = Passkey.friendly(err);
+                    btn.disabled = false; txt.textContent = 'Entrar con huella / Face ID';
+                    icon.className = 'fas fa-fingerprint';
+                });
+            });
+        })();
+
         function togglePass() {
             const field = document.getElementById('passwordField');
             const icon  = document.getElementById('eyeIcon');

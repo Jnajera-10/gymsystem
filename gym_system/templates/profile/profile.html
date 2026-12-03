@@ -113,9 +113,72 @@
     </div>
 
 </div>
+
+<!-- ── Acceso con huella / Face ID (passkeys) ── -->
+<div class="row mt-4" id="passkeySection" style="display:none">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">
+                <i class="fas fa-fingerprint me-2"></i>Acceso con huella / Face ID
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Activa esta opción en tu celular o computador para entrar sin escribir la contraseña.
+                    Tu huella o rostro <strong>nunca se envían</strong> al sistema: se verifican solo en tu dispositivo.
+                    Tu contraseña sigue funcionando como respaldo.
+                </p>
+                <ul class="list-group mb-3" id="passkeyList"></ul>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <input type="text" class="form-control" id="passkeyName" maxlength="60"
+                           placeholder="Nombre del dispositivo (ej. iPhone de Carlos)" style="max-width:320px">
+                    <button type="button" class="btn btn-primary" id="passkeyAdd">
+                        <i class="fas fa-plus me-1"></i>Activar en este dispositivo
+                    </button>
+                </div>
+                <div class="small mt-2" id="passkeyStatus" role="status"></div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/passkey.js') }}"></script>
+<script>
+(function () {
+  if (!window.Passkey || !Passkey.supported) return;
+  var section = document.getElementById('passkeySection'), list = document.getElementById('passkeyList'),
+      status = document.getElementById('passkeyStatus'), addBtn = document.getElementById('passkeyAdd'),
+      nameInput = document.getElementById('passkeyName');
+  section.style.display = '';
+  function say(t, ok) { status.className = 'small mt-2 ' + (ok ? 'text-success' : 'text-danger'); status.textContent = t; }
+  function render(items) {
+    list.innerHTML = '';
+    if (!items.length) { list.innerHTML = '<li class="list-group-item text-muted">Aún no has activado ningún dispositivo.</li>'; return; }
+    items.forEach(function (p) {
+      var li = document.createElement('li'); li.className = 'list-group-item d-flex justify-content-between align-items-center';
+      var info = document.createElement('div');
+      var b = document.createElement('strong'); b.textContent = p.device_name;            // textContent: sin inyección HTML
+      var sm = document.createElement('div'); sm.className = 'small text-muted';
+      sm.textContent = 'Activado: ' + p.created_at + ' · Último uso: ' + p.last_used_at;
+      info.appendChild(b); info.appendChild(sm);
+      var del = document.createElement('button'); del.className = 'btn btn-sm btn-outline-danger'; del.textContent = 'Eliminar';
+      del.addEventListener('click', function () {
+        if (!confirm('¿Eliminar este dispositivo? Ya no podrás entrar con huella / Face ID desde él.')) return;
+        Passkey.remove(p.id).then(function (r) { if (r.ok) { say('Dispositivo eliminado.', true); load(); } else say(r.error || 'No se pudo eliminar.'); });
+      });
+      li.appendChild(info); li.appendChild(del); list.appendChild(li);
+    });
+  }
+  function load() { fetch('/passkey/list', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) { render(d.passkeys || []); }); }
+  addBtn.addEventListener('click', function () {
+    status.textContent = ''; addBtn.disabled = true;
+    Passkey.register(nameInput.value).then(function () { nameInput.value = ''; say('✅ Listo. Ya puedes entrar con huella / Face ID desde este dispositivo.', true); load(); })
+      .catch(function (e) { say(Passkey.friendly(e)); }).then(function () { addBtn.disabled = false; });
+  });
+  load();
+})();
+</script>
 <script>
 // ── Toggle visibilidad de contraseña ──
 document.querySelectorAll('.toggle-pw').forEach(btn => {

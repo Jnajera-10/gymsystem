@@ -38,12 +38,13 @@ def create_app():
     from routes.face_routes import face_bp
     from routes.assistant_routes import assistant_bp
     from routes.avatar_routes import avatar_bp          # 🧍 Personaje 3D
+    from routes.passkey_routes import passkey_bp        # 🔐 Face ID / huella
 
     for bp in [auth_bp, user_bp, client_bp, membership_bp, payment_bp,
                attendance_bp, inventory_bp, sales_bp, dashboard_bp,
                reports_bp, notification_bp, settings_bp, backup_bp, audit_bp,
                health_bp, email_test_bp, profile_bp, expense_bp, dr_bp,
-               telegram_bp, face_bp, assistant_bp, avatar_bp]:
+               telegram_bp, face_bp, assistant_bp, avatar_bp, passkey_bp]:
         app.register_blueprint(bp)
 
     # El webhook de Telegram lo llama Telegram (sin sesión ni token CSRF).
@@ -62,6 +63,8 @@ def create_app():
             'health.ping',
             'static',
             'telegram.telegram_webhook',
+            'passkey.login_options',   # login con Face ID / huella (aún sin sesión)
+            'passkey.login_verify',
         }
         if request.endpoint in PUBLIC_ENDPOINTS:
             return None
@@ -73,7 +76,7 @@ def create_app():
         from flask import request, session, redirect, url_for, flash, jsonify
         app.logger.warning('[csrf] %s en %s %s', e.description, request.method, request.path)
         wants_json = request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest' \
-            or request.path.startswith(('/api/', '/assistant/', '/avatar/'))
+            or request.path.startswith(('/api/', '/assistant/', '/avatar/', '/passkey/'))
         if wants_json:
             return jsonify({'ok': False, 'error': 'Sesión de seguridad vencida. Recarga la página e inténtalo de nuevo.'}), 400
         flash('Tu sesión de seguridad venció. Inténtalo de nuevo.', 'warning')

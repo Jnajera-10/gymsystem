@@ -1,0 +1,16 @@
+# Entorno virtual y cachés (el venv está en la raíz del repo, fuera de gym_system/)
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secretos y datos locales
+.env
+*.db
+*.sqlite3
+
+# Parches / archivos temporales de trabajo
+*.diff
+*.patch
+.DS_Store

@@ -60,17 +60,15 @@ git push -u origin main
 
 ## PASO 3 — Inicializar la base de datos (solo la primera vez)
 
-1. Web Service → pestaña **"Shell"**
-2. Ejecuta:
+1. (Recomendado) En **Environment** crea la variable `ADMIN_PASSWORD` con la contraseña que quieras para el admin.
+2. Web Service → pestaña **"Shell"**
+3. Ejecuta:
 ```bash
 python seed.py
 ```
 
-Verás:
-```
-✅ Base de datos inicializada.
-👤 Usuario: admin | Contraseña: Admin2025!
-```
+Verás el usuario `admin`. Si no definiste `ADMIN_PASSWORD`, el script genera una contraseña aleatoria y la
+muestra **una sola vez**: guárdala. Después puedes borrar `ADMIN_PASSWORD` de Environment.
 
 ---
 
@@ -79,8 +77,8 @@ Verás:
 URL: `https://gymsystem.onrender.com`
 
 - **Usuario:** `admin`
-- **Contraseña:** `Admin2025!`
-- ⚠️ Cambia la contraseña inmediatamente
+- **Contraseña:** la definida en `ADMIN_PASSWORD` o la generada por `seed.py`
+- ⚠️ Cámbiala después del primer inicio de sesión
 
 ---
 
@@ -130,3 +128,17 @@ Variables de entorno en Render:
 - `AI_BASE_URL` → por defecto Gemini: `https://generativelanguage.googleapis.com/v1beta/openai`
   (Groq: `https://api.groq.com/openai/v1`)
 - `AI_MODEL`    → por defecto `gemini-2.0-flash` (Groq: `llama-3.3-70b-versatile`)
+
+---
+
+## Acceso con huella / Face ID (passkeys)
+
+- Cada usuario lo activa en **Mi Perfil → Acceso con huella / Face ID** (una vez por dispositivo).
+- En el login aparece el botón **Entrar con huella / Face ID** si el navegador lo soporta. La contraseña sigue funcionando.
+- Requiere **HTTPS** (Render ya lo da).
+- Variables recomendadas en Render → Environment:
+  - `WEBAUTHN_RP_ID` = tu dominio sin `https://` (ej. `gymsystem.onrender.com`)
+  - `WEBAUTHN_ORIGIN` = `https://gymsystem.onrender.com`
+- ⚠️ Las passkeys quedan **atadas al dominio**. Si cambias de dominio, cada usuario debe registrarlas de nuevo.
+- El admin puede revocar los dispositivos de un usuario desde **Usuarios → ícono de huella** (celular perdido, empleado que sale).
+- La tabla `webauthn_credentials` se crea sola al arrancar. No modifica ninguna tabla existente.

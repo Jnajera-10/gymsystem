@@ -10,6 +10,13 @@
  *     av.dispose();
  *
  *  Si el equipo no soporta WebGL, create() devuelve null y no pasa nada.
+ *
+ *  Rendimiento:
+ *    · texturas del ojo y del logo en caché (se comparten entre reconstrucciones)
+ *    · el bucle de dibujo se detiene por completo si el personaje no se ve
+ *      (fuera de pantalla o pestaña oculta) y se reanuda solo
+ *    · miniaturas en caché (clave = solo lo que se ve en ese encuadre)
+ *    · respeta prefers-reduced-motion (sin vaivén, chispas ni seguimiento del puntero)
  */
 (function (global) {
     'use strict';
@@ -44,7 +51,11 @@
                 m.userData.lin = true;
                 if (m.color) { m.color.convertSRGBToLinear(); }
                 if (m.emissive) { m.emissive.convertSRGBToLinear(); }
-                if (m.map) { m.map.encoding = T.sRGBEncoding; m.map.needsUpdate = true; }
+                if (m.map && !m.map.userData.srgb) {
+                    m.map.userData.srgb = true;
+                    m.map.encoding = T.sRGBEncoding;
+                    m.map.needsUpdate = true;
+                }
             });
         });
     }
@@ -82,7 +93,43 @@
         return new T.CanvasTexture(cv);
     }
 
-    /* ── Configuración por defecto (igual que avatar_service.py) ────── */
+    /* Caché de texturas pintadas (ojo por color, logo por contraste). Se comparten entre
+       todos los muñecos y reconstrucciones; por eso disposeTree() no las libera. */
+    var TEX = {}, TEX_ORDER = [], TEX_MAX = 24;
+    function cachedTexture(key, make) {
+        var t = TEX[key];
+        if (!t) {
+            t = make();
+            t.userData = t.userData || {};
+            t.userData.shared = true;
+            TEX[key] = t;
+            TEX_ORDER.push(key);
+            if (TEX_ORDER.length > TEX_MAX) {              // el color libre del selector puede generar muchos
+                var old = TEX_ORDER.shift();
+                if (TEX[old]) { TEX[old].dispose(); delete TEX[old]; }
+            }
+        }
+        return t;
+    }
+    function logoTexture(light) {
+        return cachedTexture('logo:' + (light ? 'l' : 'd'), function () {
+            var cv = document.createElement('canvas');
+            cv.width = 320; cv.height = 128;
+            var cx = cv.getContext('2d');
+            cx.clearRect(0, 0, 320, 128);
+            cx.fillStyle = light ? '#1b1b1b' : '#ffffff';
+            cx.font = '900 54px Arial, Helvetica, sans-serif';
+            cx.textAlign = 'center'; cx.textBaseline = 'middle';
+            cx.fillText('BODY-FIT', 160, 54);
+            cx.fillStyle = light ? '#ff5a2b' : '#ffc107';
+            cx.fillRect(70, 92, 180, 8);
+            return new T.CanvasTexture(cv);
+        });
+    }
+
+    /* ── Configuración por defecto de respaldo ─────────────────────────
+       La buena viene del servidor (AvatarService.default_config, según el rol);
+       esta solo se usa para rellenar campos que falten. ─────────── */
     var DEFAULTS = {
         skin: '#e0ac80',
         hair_style: 'corto', hair_color: '#2b1b12',
@@ -208,17 +255,7 @@
 
         // Logo BODY-FIT en el pecho (decal curvo sobre el torso)
         if (cfg.logo) {
-            var cv = document.createElement('canvas');
-            cv.width = 320; cv.height = 128;
-            var cx = cv.getContext('2d');
-            cx.clearRect(0, 0, 320, 128);
-            cx.fillStyle = luminance(cfg.top_color) > 0.55 ? '#1b1b1b' : '#ffffff';
-            cx.font = '900 54px Arial, Helvetica, sans-serif';
-            cx.textAlign = 'center'; cx.textBaseline = 'middle';
-            cx.fillText('BODY-FIT', 160, 54);
-            cx.fillStyle = luminance(cfg.top_color) > 0.55 ? '#ff5a2b' : '#ffc107';
-            cx.fillRect(70, 92, 180, 8);
-            var tex = new T.CanvasTexture(cv);
+            var tex = logoTexture(luminance(cfg.top_color) > 0.55);
             var decal = new T.Mesh(
                 new T.SphereGeometry(1, 24, 12, PI / 2 - 0.62, 1.24, 1.17, 0.40),
                 new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false,
@@ -352,7 +389,7 @@
                 var big = cfg.face === 'sorpresa' ? 1.18 : 1;
                 g.add(ellipsoid(0.085 * big, 0.105 * big, 0.04, scleraMat, 20));
                 var iris = new T.Mesh(new T.PlaneGeometry(0.17 * big, 0.2125 * big),
-                    new T.MeshBasicMaterial({ map: eyeTexture(cfg.eye_color), transparent: true, depthWrite: false }));
+                    new T.MeshBasicMaterial({ map: cachedTexture('eye:' + String(cfg.eye_color).toLowerCase(), function () { return eyeTexture(cfg.eye_color); }), transparent: true, depthWrite: false }));
                 iris.position.z = 0.0415;
                 g.add(iris);
                 var lid = new T.Mesh(new T.TorusGeometry(0.088 * big, 0.012, 6, 16, PI), lidMat);
@@ -376,7 +413,6 @@
         });
 
         // Boca
-        var hasBeard = cfg.beard === 'barba';
         var mOff = 0.006;
         var mouth;
         if (cfg.face === 'feliz') {
@@ -855,7 +891,7 @@
                 var list = Array.isArray(o.material) ? o.material : [o.material];
                 list.forEach(function (m) {
                     if (m === OUTLINE_MAT) { return; }
-                    if (m.map) { m.map.dispose(); }
+                    if (m.map && !(m.map.userData && m.map.userData.shared)) { m.map.dispose(); }
                     m.dispose();
                 });
             }
@@ -888,7 +924,14 @@
         canvas.style.height = '100%';
         canvas.style.display = 'block';
         canvas.style.touchAction = opts.drag ? 'none' : 'auto';
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', opts.label || 'Personaje 3D');
         container.appendChild(canvas);
+
+        // prefers-reduced-motion: sin vaivén ni chispas ni seguimiento del puntero
+        var calm = opts.reducedMotion !== undefined ? !!opts.reducedMotion
+                 : !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var sway = calm ? 0 : 1;
 
         var scene = new T.Scene();
         var camera = new T.PerspectiveCamera(opts.fov || 30, 1, 0.1, 100);
@@ -983,7 +1026,7 @@
         }
 
         // Partículas flotantes (chispas)
-        if (opts.platform === 'ring' || opts.particles) {
+        if ((opts.platform === 'ring' || opts.particles) && !calm) {
             var PN = 46, pa = new Float32Array(PN * 3), pv = [], pr = rng(5);
             for (var pn = 0; pn < PN; pn++) {
                 var pang = pr() * PI * 2, prad = 0.5 + pr() * 1.5;
@@ -1030,7 +1073,7 @@
 
         /* ── Estado de animación ── */
         var clock = new T.Clock();
-        var t = 0, raf = 0, running = true, disposed = false;
+        var t = 0, raf = 0, running = true, disposed = false, tabVisible = !global.document.hidden;
         var action = null;                       // { name, t0, dur }
         var blinkAt = 2.2, blinkT = -1;
         var look = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -1050,19 +1093,27 @@
             action = { name: name, t0: t, dur: durs[name] || 2 };
         }
 
+        // El bucle solo existe mientras el personaje se ve (pantalla + pestaña visibles)
+        function wake() {
+            if (!raf && !disposed && running && tabVisible) {
+                clock.getDelta();                      // descarta el tiempo dormido
+                raf = global.requestAnimationFrame(tick);
+            }
+        }
+
         function tick() {
-            if (disposed) { return; }
+            raf = 0;
+            if (disposed || !running || !tabVisible) { return; }
             raf = global.requestAnimationFrame(tick);
-            if (!running) { return; }
             var dt = Math.min(clock.getDelta(), 0.05);
             t += dt;
             var P = current.parts;
 
             // ── Objetivo de pose (reposo) ──
             var tgt = {
-                aLz: 0.16 + Math.sin(t * 1.6) * 0.03, aLe: 0.0,
-                aRz: -0.16 - Math.sin(t * 1.6 + 1) * 0.03, aRe: 0.0,
-                y: Math.sin(t * 2.1) * 0.014, tilt: 0, lean: 0
+                aLz: 0.16 + Math.sin(t * 1.6) * 0.03 * sway, aLe: 0.0,
+                aRz: -0.16 - Math.sin(t * 1.6 + 1) * 0.03 * sway, aRe: 0.0,
+                y: Math.sin(t * 2.1) * 0.014 * sway, tilt: 0, lean: 0
             };
             var rootSpin = 0;
 
@@ -1105,14 +1156,14 @@
             P.arms.R.upper.rotation.z = cur.aRz;
             P.arms.R.elbow.rotation.z = cur.aRe;
             P.body.position.y = cur.y;
-            P.torso.scale.y = 0.5 * (1 + Math.sin(t * 2.1) * 0.012);
+            P.torso.scale.y = 0.5 * (1 + Math.sin(t * 2.1) * 0.012 * sway);
 
             // Cabeza: mira hacia el puntero
             look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 6));
             look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 6));
-            P.head.rotation.y = look.x * 0.55;
-            P.head.rotation.x = look.y * 0.28;
-            P.head.rotation.z = cur.tilt + Math.sin(t * 1.3) * 0.015;
+            P.head.rotation.y = look.x * 0.55 * sway;
+            P.head.rotation.x = look.y * 0.28 * sway;
+            P.head.rotation.z = cur.tilt + Math.sin(t * 1.3) * 0.015 * sway;
 
             // Parpadeo
             if (blinkT < 0 && t > blinkAt) { blinkT = 0; }
@@ -1135,7 +1186,7 @@
             view.panY = (1 - view.zoom) * 0.75;
             placeCamera();
 
-            if (deco) { deco.rotation.y = t * 0.12; }
+            if (deco && !calm) { deco.rotation.y = t * 0.12; }
             if (particles) {
                 var arr = particles.geometry.attributes.position.array, pv2 = particles.userData.pv;
                 for (var q = 0; q < pv2.length; q++) {
@@ -1230,11 +1281,13 @@
 
         var io = null;
         if (global.IntersectionObserver) {
-            io = new IntersectionObserver(function (en) { running = en[0].isIntersecting; clock.getDelta(); });
+            io = new IntersectionObserver(function (en) { running = en[0].isIntersecting; wake(); });
             io.observe(container);
         }
+        function onVis() { tabVisible = !global.document.hidden; wake(); }
+        global.document.addEventListener('visibilitychange', onVis);
 
-        tick();
+        wake();
 
         var api = {
             setConfig: function (c) { cfg = merge(c); rebuild(); },
@@ -1249,11 +1302,13 @@
             dispose: function () {
                 disposed = true;
                 global.cancelAnimationFrame(raf);
+                global.document.removeEventListener('visibilitychange', onVis);
                 global.removeEventListener('pointermove', onMove);
                 if (ro) { ro.disconnect(); } else { global.removeEventListener('resize', resize); }
                 if (io) { io.disconnect(); }
                 disposeTree(scene);
                 renderer.dispose();
+                if (renderer.forceContextLoss) { renderer.forceContextLoss(); }   // libera el contexto WebGL (el navegador permite pocos)
                 if (canvas.parentNode) { canvas.parentNode.removeChild(canvas); }
             }
         };
@@ -1274,6 +1329,30 @@
         hand:  { y: 1.75, h: 2.9, x: -0.45 }
     };
 
+    /* Qué ajustes NO se ven en cada encuadre (solo se omite lo que seguro queda fuera de cuadro).
+       La clave de caché usa el resto, así una miniatura solo se redibuja si cambia algo visible. */
+    var THUMB_SKIP = {
+        head:  ['bottom', 'bottom_color', 'shoes_color', 'item'],
+        face:  ['bottom', 'bottom_color', 'shoes_color', 'item'],
+        torso: ['shoes_color'],
+        legs:  ['hair_style', 'hair_color', 'beard', 'face', 'eye_color', 'accessory'],
+        feet:  ['hair_style', 'hair_color', 'beard', 'face', 'eye_color', 'accessory', 'top', 'top_color', 'logo', 'item'],
+        body:  [],
+        hand:  ['shoes_color']
+    };
+    var THUMB_MAX = 240, thumbCache = new Map();
+
+    function thumbKey(config, focus, size) {
+        var c = merge(config), skip = THUMB_SKIP[focus] || [], out = [focus || 'body', size || 144];
+        for (var k in DEFAULTS) { if (skip.indexOf(k) === -1) { out.push(c[k]); } }
+        return out.join('|');
+    }
+    function thumbPeek(config, focus, size) {           // ¿ya está dibujada? (sin renderizar)
+        var key = thumbKey(config, focus, size || 144), hit = thumbCache.get(key);
+        if (hit) { thumbCache.delete(key); thumbCache.set(key, hit); }   // recién usada
+        return hit || null;
+    }
+
     function thumbInit() {
         if (TH) { return TH; }
         var r;
@@ -1284,6 +1363,7 @@
         r.setClearColor(0x000000, 0);
         r.outputEncoding = T.sRGBEncoding;
         r.toneMapping = T.ACESFilmicToneMapping;
+        r.domElement.addEventListener('webglcontextlost', function () { TH = null; });   // se recrea en la próxima miniatura
         var sc = new T.Scene();
         sc.add(new T.HemisphereLight(0xdfe6ff, 0x4a4256, 0.7));
         var k = new T.DirectionalLight(0xfff0dd, 1.1); k.position.set(3, 5, 6); sc.add(k);
@@ -1296,6 +1376,8 @@
 
     function thumbnail(config, focus, size) {
         size = size || 144;
+        var cached = thumbPeek(config, focus, size);
+        if (cached) { return cached; }
         var S = thumbInit();
         if (S.fail) { return null; }
         if (S.size !== size) { S.r.setSize(size, size, false); S.size = size; }
@@ -1318,8 +1400,13 @@
         var url = S.r.domElement.toDataURL('image/png');
         S.holder.remove(ch.root);
         disposeTree(ch.root);
+        if (url && url.length > 64) {
+            thumbCache.set(thumbKey(config, focus, size), url);
+            if (thumbCache.size > THUMB_MAX) { thumbCache.delete(thumbCache.keys().next().value); }
+        }
         return url;
     }
 
-    global.BFAvatar = { create: create, DEFAULTS: DEFAULTS, merge: merge, thumbnail: thumbnail };
+    global.BFAvatar = { version: '2.0', create: create, DEFAULTS: DEFAULTS, merge: merge,
+                        thumbnail: thumbnail, thumbnailPeek: thumbPeek, thumbnailKey: thumbKey };
 })(window);

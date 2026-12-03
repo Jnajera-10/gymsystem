@@ -1204,8 +1204,10 @@
 {% block extra_js %}
 {% if avatar_enabled %}
 <script>window.BF_AVATAR_CFG = {{ avatar_cfg|tojson }};</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="{{ url_for('static', filename='js/avatar3d.js') }}"></script>
+<script src="{{ avatar_assets.loader }}"
+        data-engine="{{ avatar_assets.engine }}"
+        data-three-local="{{ avatar_assets.three_local or '' }}"
+        data-three-sri="{{ avatar_assets.three_sri }}"></script>
 <script src="{{ url_for('static', filename='js/avatar_dashboard.js') }}"></script>
 {% endif %}
 <script>

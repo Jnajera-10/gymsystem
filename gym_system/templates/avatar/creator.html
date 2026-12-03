@@ -3,6 +3,8 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/avatar.css') }}">
+{# Token CSRF (solo existe si algún día se activa Flask-WTF CSRFProtect; el JS ya lo envía) #}
+{% if csrf_token is defined %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -83,13 +85,16 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="av-undo" disabled title="Deshacer (Ctrl+Z)">
                     <i class="fas fa-rotate-left me-1"></i>Deshacer
                 </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="av-redo" disabled title="Rehacer (Ctrl+Shift+Z)">
+                    <i class="fas fa-rotate-right me-1"></i>Rehacer
+                </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="av-random">
                     <i class="fas fa-dice me-1"></i>Aleatorio
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="av-reset">
                     <i class="fas fa-eraser me-1"></i>Restablecer
                 </button>
-                <span class="small text-muted" id="av-status"></span>
+                <span class="small text-muted" id="av-status" role="status" aria-live="polite"></span>
                 <button type="button" class="btn btn-primary ms-auto av-save" id="av-save">
                     <i class="fas fa-floppy-disk me-1"></i>Guardar personaje
                 </button>
@@ -102,15 +107,12 @@
 {% block extra_js %}
 <script>
     // Datos del servidor (ya validados) para el creador
-    window.BF_AVATAR = {
-        config:   {{ avatar_cfg|tojson }},
-        defaults: {{ avatar_default|tojson }},
-        options:  {{ avatar_options|tojson }},
-        skins:    {{ avatar_skins|tojson }},
-        saved:    {{ 'true' if avatar_saved else 'false' }}
-    };
+    window.BF_AVATAR = {{ avatar_data|tojson }};
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="{{ url_for('static', filename='js/avatar3d.js') }}"></script>
+{# El cargador trae Three.js (archivo propio → CDN → respaldo) y el motor solo cuando hace falta #}
+<script src="{{ avatar_assets.loader }}"
+        data-engine="{{ avatar_assets.engine }}"
+        data-three-local="{{ avatar_assets.three_local or '' }}"
+        data-three-sri="{{ avatar_assets.three_sri }}"></script>
 <script src="{{ url_for('static', filename='js/avatar_creator.js') }}"></script>
 {% endblock %}

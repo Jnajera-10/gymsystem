@@ -288,8 +288,9 @@ class DashboardController:
         # ── Personaje 3D (solo admin / recepcionista) ─────────────────
         role = session.get('user_role')
         avatar_enabled = role in AvatarService.ALLOWED_ROLES
-        avatar_cfg     = AvatarService.get_config(uid, role) if avatar_enabled else None
-        avatar_saved   = AvatarService.has_saved(uid) if avatar_enabled else False
+        avatar_cfg, avatar_saved = (AvatarService.get_state(uid, role)
+                                    if avatar_enabled else (None, False))   # 1 sola consulta
+        avatar_assets  = AvatarService.client_assets() if avatar_enabled else None
         avatar_greet   = session.pop('avatar_greet', False)   # solo la 1.ª vez tras iniciar sesión
 
         return render_template(
@@ -298,6 +299,7 @@ class DashboardController:
             avatar_cfg              = avatar_cfg,
             avatar_saved            = avatar_saved,
             avatar_greet            = avatar_greet,
+            avatar_assets           = avatar_assets,
             is_admin                = is_admin,
             recent_payments         = recent_payments,
             stats                   = stats,

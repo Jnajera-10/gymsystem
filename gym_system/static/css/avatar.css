@@ -222,3 +222,24 @@
     .av-hint { display: none; }
     .av-tiles { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); }
 }
+
+/* ── Accesibilidad ───────────────────────────────────────────────
+   Foco visible al navegar con teclado (antes no se distinguía qué ficha estaba enfocada). */
+.av-tile:focus-visible,
+.av-swatch:focus-visible,
+.av-chip:focus-visible,
+.av-pose:focus-visible,
+.av-tool:focus-visible,
+.av-color-input:focus-visible {
+    outline: 3px solid var(--av-accent);
+    outline-offset: 2px;
+}
+.av-tile:focus-visible { border-color: var(--av-accent); }
+
+/* Movimiento reducido: sin brillos que se desplazan, rebotes ni transiciones largas */
+@media (prefers-reduced-motion: reduce) {
+    .av-tile, .av-swatch, .av-pose, .av-tool, .av-chip, .av-tile-img img { transition: none !important; }
+    .av-tile:hover, .av-pose:hover, .av-swatch:hover, .av-swatch.active { transform: none; }
+    .av-tile-img::before { animation: none; }
+    .bf-avatar-bubble { transition: none !important; }
+}

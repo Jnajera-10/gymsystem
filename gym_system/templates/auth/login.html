@@ -507,18 +507,31 @@
                 msg = document.getElementById('passkeyMsg'), txt = document.getElementById('passkeyText'),
                 icon = document.getElementById('passkeyIcon');
             box.style.display = 'block';
-            btn.addEventListener('click', function () {
+
+            function start(auto) {
                 msg.textContent = '';
                 btn.disabled = true; txt.textContent = 'Verificando...';
                 icon.className = 'fas fa-spinner fa-spin';
                 Passkey.login().then(function (res) {
                     window.location.href = res.redirect;
                 }).catch(function (err) {
-                    msg.textContent = Passkey.friendly(err);
+                    // En el intento automático, cancelar/bloquear no muestra error: queda el botón.
+                    if (!(auto && err && err.name === 'NotAllowedError')) {
+                        msg.textContent = Passkey.friendly(err);
+                    }
                     btn.disabled = false; txt.textContent = 'Entrar con huella / Face ID';
                     icon.className = 'fas fa-fingerprint';
                 });
-            });
+            }
+            btn.addEventListener('click', function () { start(false); });
+
+            // Si este dispositivo ya usó huella / Face ID, pedirla directamente al abrir la pantalla.
+            // (Android/Chrome y escritorio lo permiten; iOS exige tocar el botón y ahí falla en silencio.)
+            var yaRegistrado = false;
+            try { yaRegistrado = localStorage.getItem('bf-passkey') === '1'; } catch (e) {}
+            if (yaRegistrado && !new URLSearchParams(location.search).has('nobio')) {
+                window.addEventListener('load', function () { setTimeout(function () { start(true); }, 300); });
+            }
         })();
 
         function togglePass() {

@@ -67,6 +67,7 @@
       });
     }).then(function (res) {
       if (!res.ok) throw new Error(res.error || 'No se pudo verificar.');
+      try { localStorage.setItem('bf-passkey', '1'); } catch (e) {}
       return res;
     });
   }
@@ -98,6 +99,7 @@
       });
     }).then(function (res) {
       if (!res.ok) throw new Error(res.error || 'No se pudo registrar.');
+      try { localStorage.setItem('bf-passkey', '1'); } catch (e) {}
       return res;
     });
   }

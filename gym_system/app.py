@@ -94,6 +94,9 @@ def create_app():
             'auth.forgot_password',
             'health.health',           # UptimeRobot: mantiene viva la app y dispara los jobs diarios
             'static',
+            'pwa_manifest',            # app instalable (PWA): el navegador los pide sin sesión
+            'pwa_sw',
+            'pwa_offline',
             'telegram.telegram_webhook',
             'passkey.login_options',   # login con Face ID / huella (aún sin sesión)
             'passkey.login_verify',
@@ -115,6 +118,30 @@ def create_app():
         if 'user_id' not in session:
             return redirect(url_for('auth.login'))
         return redirect(request.referrer or url_for('dashboard.index'))
+
+    # ── PWA: permite instalar Body-Fit como app en el celular ───────────
+    @app.route('/manifest.webmanifest')
+    def pwa_manifest():
+        from flask import send_from_directory
+        resp = send_from_directory(app.static_folder, 'manifest.webmanifest',
+                                   mimetype='application/manifest+json')
+        resp.headers['Cache-Control'] = 'no-cache'
+        return resp
+
+    @app.route('/sw.js')
+    def pwa_sw():
+        # Debe servirse desde la raíz para que controle todo el sitio (scope "/").
+        from flask import send_from_directory
+        resp = send_from_directory(app.static_folder, 'sw.js',
+                                   mimetype='application/javascript')
+        resp.headers['Cache-Control'] = 'no-cache'
+        resp.headers['Service-Worker-Allowed'] = '/'
+        return resp
+
+    @app.route('/offline')
+    def pwa_offline():
+        from flask import render_template
+        return render_template('errors/offline.html')
 
     @app.errorhandler(404)
     def not_found(e):

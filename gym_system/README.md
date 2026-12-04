@@ -1,37 +1,129 @@
-# GymSystem
+# GymSystem – Sistema de Gestión de Gimnasios
 
-Sistema de gestión integral para gimnasios desarrollado con Flask + SQLAlchemy.
+Sistema integral de gestión de gimnasios desarrollado con **Python, Flask y SQLAlchemy**, diseñado para centralizar la administración de clientes, operaciones y procesos internos de un gimnasio.
 
-## Instalación
+## Descripción
+
+GymSystem es una aplicación web que permite gestionar diferentes áreas de un gimnasio mediante una estructura modular, separación de responsabilidades y control de acceso según los roles de usuario.
+
+## Tecnologías
+
+- **Backend:** Python, Flask.
+- **ORM:** SQLAlchemy.
+- **Frontend:** HTML, CSS, JavaScript y Jinja2.
+- **Base de datos:** configuración mediante variables de entorno.
+- **Pruebas:** Pytest.
+- **Despliegue:** configuración para Render.
+
+## Funcionalidades y roles
+
+| Rol | Permisos principales |
+|---|---|
+| Administrador | Acceso total al sistema |
+| Recepcionista | Gestión de clientes, pagos y ventas |
+| Entrenador | Consulta de clientes y asistencia |
+
+## Arquitectura del proyecto
+
+```text
+gym_system/
+├── controllers/
+├── database/
+├── docs/
+├── music/
+├── routes/
+├── scripts/
+├── services/
+├── static/
+├── templates/
+├── tests/
+├── tools/
+├── utils/
+├── .env.example
+├── app.py
+├── config.py
+├── migrate.py
+├── requirements.txt
+└── seed.py
+```
+
+La aplicación utiliza una organización modular para separar rutas, controladores, servicios, acceso a datos y recursos de la interfaz.
+
+## Instalación y ejecución
+
+**1. Clonar el repositorio**
+
+```bash
+git clone https://github.com/Jnajera-10/gymsystem.git
+cd gymsystem/gym_system
+```
+
+**2. Crear un entorno virtual**
 
 ```bash
 python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
+```
+
+**3. Activar el entorno virtual**
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+Linux / macOS:
+
+```bash
+source venv/bin/activate
+```
+
+**4. Instalar dependencias**
+
+```bash
 pip install -r requirements.txt
-cp .env.example .env       # editar variables
+```
+
+**5. Configurar variables de entorno**
+
+```bash
+cp .env.example .env
+```
+
+En Windows también puedes copiar el archivo manualmente. Completa las variables necesarias en `.env` antes de iniciar la aplicación.
+
+**6. Ejecutar el sistema**
+
+```bash
 python app.py
 ```
 
-## Estructura
-- `app.py` — punto de entrada
-- `config.py` — configuración central
-- `database/models/` — modelos SQLAlchemy
-- `controllers/` — lógica de controladores
-- `services/` — lógica de negocio
-- `routes/` — blueprints Flask
-- `templates/` — plantillas Jinja2
-- `static/` — CSS, JS, imágenes
-- `utils/` — herramientas auxiliares
+## Configuración regional
 
-## Zona horaria
-Todas las fechas y horas usan **America/Bogota (UTC-5)**.
+El sistema utiliza la zona horaria:
 
-## Roles
-- **Administrador** — acceso total
-- **Recepcionista** — clientes, pagos, ventas
-- **Entrenador** — consulta clientes y asistencia
+`America/Bogota (UTC-5)`
 
-## Tests
+## Pruebas
+
+Para ejecutar las pruebas automatizadas:
+
 ```bash
 pytest tests/
 ```
+
+## Despliegue
+
+El proyecto incluye archivos de configuración para su despliegue en Render. Consulta `DEPLOY.md` para conocer el procedimiento de publicación.
+
+## Seguridad
+
+- Las credenciales se administran mediante variables de entorno.
+- El archivo `.env` no debe publicarse.
+- Se proporciona `.env.example` como referencia de configuración.
+
+## Autor
+
+**José Nájera**
+
+Junior Software Developer |
